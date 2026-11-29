@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { X, Copy, Check, QrCode, ShieldCheck, Loader2, CheckCircle2, AlertCircle } from 'lucide-react'
 
 interface PixModalProps {
@@ -20,6 +20,7 @@ export default function PixModal({ isOpen, onClose, onPaid, pixData }: PixModalP
   const [copied, setCopied] = useState(false)
   const [paymentStatus, setPaymentStatus] = useState('pending')
   const [statusCheckFailed, setStatusCheckFailed] = useState(false)
+  const notifiedOrderRef = useRef<string | null>(null)
 
   useEffect(() => {
     if (!isOpen || !pixData?.orderId) return
@@ -27,10 +28,16 @@ export default function PixModal({ isOpen, onClose, onPaid, pixData }: PixModalP
     let active = true
     let timeout: ReturnType<typeof setTimeout> | undefined
 
+    if (notifiedOrderRef.current === pixData.orderId) {
+      setPaymentStatus('paid')
+      return
+    }
+
     setPaymentStatus(pixData.status === 'paid' ? 'paid' : 'pending')
     setStatusCheckFailed(false)
 
     if (pixData.status === 'paid') {
+      notifiedOrderRef.current = pixData.orderId
       onPaid?.()
       return
     }
@@ -53,6 +60,7 @@ export default function PixModal({ isOpen, onClose, onPaid, pixData }: PixModalP
 
         if (data.status === 'paid') {
           setPaymentStatus('paid')
+          notifiedOrderRef.current = pixData.orderId
           onPaid?.()
           return
         }
