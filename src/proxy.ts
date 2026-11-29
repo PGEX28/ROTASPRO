@@ -18,7 +18,7 @@ export default async function proxy(request: NextRequest) {
   const userAgent = request.headers.get('user-agent')?.toLowerCase() || ''
   const path = request.nextUrl.pathname
   
-  // REDIRECIONAMENTO DE ROTAS OBSOLETAS (STRIPE)
+  // REDIRECIONAMENTO DE ROTAS OBSOLETAS
   if (path.startsWith('/checkout/')) {
     return NextResponse.redirect(new URL('/pricing', request.url))
   }
