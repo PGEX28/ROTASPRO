@@ -198,10 +198,11 @@ export default function PricingPage() {
       </main>
 
       {/* Modal PIX */}
-      <PixModal 
-        isOpen={isModalOpen} 
-        onClose={() => setIsModalOpen(false)} 
-        pixData={pixData} 
+      <PixModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onPaid={() => router.refresh()}
+        pixData={pixData}
       />
     </div>
   )
