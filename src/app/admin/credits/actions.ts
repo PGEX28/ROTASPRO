@@ -64,6 +64,7 @@ export async function addCreditsManualAction(targetEmail: string, amount: number
       p_target_email: targetEmail.trim(),
       p_action: 'manual_credit_add',
       p_amount: amount,
+      p_auth_method: 'SESSION',
     })
 
     if (error) {
@@ -103,6 +104,7 @@ export async function resetCreditsAction(targetEmail: string) {
       p_target_email: targetEmail.trim(),
       p_action: 'manual_credit_reset',
       p_amount: 0,
+      p_auth_method: 'SESSION',
     })
 
     if (error) {
