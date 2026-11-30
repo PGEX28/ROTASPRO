@@ -1,7 +1,7 @@
 'use client'
 
 // Deploy Trigger: Syncing with Supabase schema update (is_basic column)
-import { useEffect, useRef, useState, useCallback, useMemo } from 'react'
+import { useEffect, useRef, useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import Link from 'next/link'
@@ -36,9 +36,11 @@ export default function DashboardPage() {
   const [isLoading, setIsLoading] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const router = useRouter()
-  const supabase = useMemo(() => createClient(), [])
+  const supabaseRef = useRef<ReturnType<typeof createClient> | null>(null)
 
   useEffect(() => {
+    const supabase = createClient()
+    supabaseRef.current = supabase
     function withTimeout<T>(promise: Promise<T>, ms = 8000): Promise<T> {
       return new Promise((resolve, reject) => {
         const timer = setTimeout(() => reject(new Error('timeout')), ms)
@@ -167,6 +169,11 @@ export default function DashboardPage() {
 
   async function startProcessing() {
     if (!file || !userId) return
+    const supabase = supabaseRef.current
+    if (!supabase) {
+      setError('Conexão ainda não inicializada. Tente novamente em instantes.')
+      return
+    }
     if (credits < 1) { setError('Créditos insuficientes. Adquira mais créditos para continuar.'); return }
     setError(null); setScreen('processing'); setProgress(0); setSteps(['active', 'idle', 'idle'])
     setStats({ total: 0, rooftop: 0, corrected: 0, errors: 0 })
