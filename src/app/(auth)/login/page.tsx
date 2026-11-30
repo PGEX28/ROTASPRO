@@ -18,7 +18,6 @@ export default function LoginPage() {
   const [googleLoading, setGoogleLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const router = useRouter()
-  const supabase = createClient()
   const authListenerSet = useRef(false)
 
   // Escuta mudanças de autenticação (detecta retorno do Google OAuth automaticamente)
@@ -26,6 +25,7 @@ export default function LoginPage() {
     if (authListenerSet.current) return
     authListenerSet.current = true
 
+    const supabase = createClient()
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event: any, session: any) => {
       // Redireciona apenas em login explícito. 
       // O carregamento inicial (INITIAL_SESSION) é melhor deixar para o Middleware no servidor.
@@ -41,6 +41,7 @@ export default function LoginPage() {
     e.preventDefault()
     setLoading(true)
     setError(null)
+    const supabase = createClient()
     const { error } = await supabase.auth.signInWithPassword({ email, password })
     if (error) {
       setError('E-mail ou senha incorretos. Tente novamente.')
@@ -53,6 +54,7 @@ export default function LoginPage() {
   async function handleGoogleLogin() {
     setGoogleLoading(true)
     const origin = window.location.origin
+    const supabase = createClient()
     await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
@@ -96,6 +98,7 @@ export default function LoginPage() {
                     onSuccess={async (credentialResponse) => {
                       setGoogleLoading(true)
                       if (credentialResponse.credential) {
+                        const supabase = createClient()
                         const { error } = await supabase.auth.signInWithIdToken({
                           provider: 'google',
                           token: credentialResponse.credential,
