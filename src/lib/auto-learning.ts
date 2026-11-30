@@ -81,51 +81,31 @@ export function shouldAutoDisable(correction: any): boolean {
   return false
 }
 
-// 5. Executa auto approve transacionado/RPC-like
-export async function autoApproveSuggestion(suggestion: any, supabaseAdmin: SupabaseClient) {
-  // 1. Marca suggestion como auto aprovada
-  const updateSugg = supabaseAdmin
-    .from('address_suggestions')
-    .update({ status: 'AUTO_APPROVED' })
-    .eq('id', suggestion.id)
-
-  // 2. Insere na corrections table com flags
-  const insertCorr = supabaseAdmin
-    .from('address_corrections')
-    .insert({
-      normalized_address: suggestion.normalized_address,
-      corrected_lat: suggestion.last_google_lat,
-      corrected_lng: suggestion.last_google_lng,
-      confidence: suggestion.confidence_score,
-      location_type: suggestion.location_type,
-      is_active: true, // Já torna operacional pro processor dict
-      auto_approved: true,
-      auto_approved_at: new Date().toISOString(),
-      last_auto_action: 'AUTO_APPROVED'
-    })
-
-  // 3. Log
-  const insertLog = supabaseAdmin
-    .from('admin_logs')
-    .insert({
-      action: 'AUTO_APPROVE',
-      address: suggestion.normalized_address,
-      confidence_score: suggestion.confidence_score,
-      occurrences: suggestion.occurrences,
-      distance: suggestion.avg_distance_km,
-      metadata: { 
-        suggestion_id: suggestion.id, 
-        reason: 'HIGH_CONFIDENCE_PATTERN',
-        location_type: suggestion.location_type 
-      }
-    })
-
-  await Promise.all([updateSugg, insertCorr, insertLog])
-
-  console.log('[AUTO-LEARNING]', {
-    distance: suggestion.avg_distance_km,
-    confidence: suggestion.confidence_score,
-    occurrences: suggestion.occurrences,
-    location_type: suggestion.location_type
+// 5. Aprovação automática via RPC transacional. O banco registra o log
+// e altera sugestão/correção em uma única transação.
+export async function autoApproveSuggestion(suggestion: any, supabaseAdmin: SupabaseClient): Promise<boolean> {
+  const { data, error } = await supabaseAdmin.rpc('resolve_address_suggestion', {
+    p_suggestion_id: suggestion.id,
+    p_action: 'AUTO_APPROVE',
+    p_admin_id: null,
   })
+
+  if (error) {
+    console.error('[AUTO-LEARNING] Atomic approval failed:', error)
+    throw new Error('Falha ao aprovar sugestão automaticamente')
+  }
+
+  if (data === 'auto_approved') {
+    console.log('[AUTO-LEARNING]', {
+      distance: suggestion.avg_distance_km,
+      confidence: suggestion.confidence_score,
+      occurrences: suggestion.occurrences,
+      location_type: suggestion.location_type,
+    })
+    return true
+  }
+
+  // Existing/blacklisted corrections and concurrently resolved suggestions
+  // are intentionally left untouched.
+  return false
 }
