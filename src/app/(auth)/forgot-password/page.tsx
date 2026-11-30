@@ -15,8 +15,6 @@ export default function ForgotPasswordPage() {
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
 
-  const supabase = createClient()
-
   async function handleResetRequest(e: React.FormEvent) {
     e.preventDefault()
     if (!email) {
@@ -29,6 +27,7 @@ export default function ForgotPasswordPage() {
     setSuccess(false)
 
     try {
+      const supabase = createClient()
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
         redirectTo: `${window.location.origin}/api/auth/callback?next=/update-password`,
       })
