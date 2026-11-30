@@ -28,10 +28,9 @@ export default function CorrectionsMonitorPage() {
   const [loading, setLoading] = useState(true)
   const [toggling, setToggling] = useState<string | null>(null)
   const router = useRouter()
-  const supabase = createClient()
-
   useEffect(() => {
     async function load() {
+      const supabase = createClient()
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) return router.push('/')
 
@@ -39,12 +38,12 @@ export default function CorrectionsMonitorPage() {
       if (!profile?.is_admin) {
         return router.push('/dashboard')
       }
-      fetchData()
+      fetchData(supabase)
     }
     load()
   }, [])
 
-  async function fetchData() {
+  async function fetchData(supabase: ReturnType<typeof createClient>) {
     setLoading(true)
     const { data } = await supabase
       .from('address_corrections')
