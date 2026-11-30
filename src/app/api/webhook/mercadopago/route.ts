@@ -1,18 +1,74 @@
+import { createHmac, timingSafeEqual } from 'node:crypto'
 import { NextResponse } from 'next/server'
 import { MercadoPagoConfig, Payment } from 'mercadopago'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
 
 const MP_ACCESS_TOKEN = (process.env.MP_ACCESS_TOKEN || '').trim()
+const MP_WEBHOOK_SECRET = (process.env.MP_WEBHOOK_SECRET || '').trim()
 const PURCHASE_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+function hasValidMercadoPagoSignature(req: Request, dataId: string): boolean {
+  const signatureHeader = req.headers.get('x-signature')
+  const requestId = req.headers.get('x-request-id')
+
+  if (!signatureHeader || !requestId || !MP_WEBHOOK_SECRET) return false
+
+  const fields = new Map<string, string>()
+  for (const part of signatureHeader.split(',')) {
+    const separator = part.indexOf('=')
+    if (separator <= 0) continue
+
+    const key = part.slice(0, separator).trim()
+    const value = part.slice(separator + 1).trim()
+    if ((key === 'ts' || key === 'v1') && fields.has(key)) return false
+    if (key === 'ts' || key === 'v1') fields.set(key, value)
+  }
+
+  const timestamp = fields.get('ts')
+  const receivedHash = fields.get('v1')
+  if (!timestamp || !/^\d+$/.test(timestamp) || !receivedHash || !/^[a-f0-9]{64}$/i.test(receivedHash)) {
+    return false
+  }
+
+  // Mercado Pago's Webhooks signature manifest:
+  // id:<data.id>;request-id:<x-request-id>;ts:<ts>;
+  const manifest = `id:${dataId};request-id:${requestId};ts:${timestamp};`
+  const expectedHash = createHmac('sha256', MP_WEBHOOK_SECRET).update(manifest).digest()
+  const receivedHashBuffer = Buffer.from(receivedHash, 'hex')
+
+  return receivedHashBuffer.length === expectedHash.length
+    && timingSafeEqual(receivedHashBuffer, expectedHash)
+}
 
 export async function POST(req: Request) {
   try {
-    const body = await req.json()
-    const topic = body.type || body.topic
-    const dataId = body?.data?.id || body?.id
+    let body: any
+    try {
+      body = await req.json()
+    } catch {
+      return NextResponse.json({ error: 'JSON inválido' }, { status: 400 })
+    }
 
-    if (topic !== 'payment' || !dataId) {
+    const topic = body?.type || body?.topic
+    if (topic !== 'payment') {
       return NextResponse.json({ received: true })
+    }
+
+    // Webhooks use the data.id query parameter in the signed manifest.
+    const dataId = new URL(req.url).searchParams.get('data.id')
+    if (!dataId) {
+      console.warn('⚠️ Webhook de pagamento sem data.id na query.')
+      return NextResponse.json({ error: 'Identificador ausente' }, { status: 400 })
+    }
+
+    if (!MP_WEBHOOK_SECRET) {
+      console.error('⛔ MP_WEBHOOK_SECRET não configurada.')
+      return NextResponse.json({ error: 'Configuração de webhook ausente' }, { status: 500 })
+    }
+
+    if (!hasValidMercadoPagoSignature(req, dataId)) {
+      console.warn('⛔ Assinatura de webhook do Mercado Pago inválida.')
+      return NextResponse.json({ error: 'Assinatura inválida' }, { status: 401 })
     }
 
     if (!MP_ACCESS_TOKEN) {
@@ -32,7 +88,7 @@ export async function POST(req: Request) {
     let payment
     try {
       // Always verify the payment against Mercado Pago, not the webhook payload.
-      payment = await paymentClient.get({ id: String(dataId) })
+      payment = await paymentClient.get({ id: dataId })
     } catch (apiErr: unknown) {
       const message = apiErr instanceof Error ? apiErr.message : 'erro desconhecido'
       console.warn('⚠️ Não foi possível consultar o pagamento no Mercado Pago:', message)
