@@ -40,7 +40,7 @@ function isValidIssue(value: unknown): value is AuditIssue {
 }
 
 function getAddressHash(issue: AuditIssue): string {
-  const normalized = \`\${issue.raw_address}_\${issue.city || ''}\`
+  const normalized = issue.raw_address + '_' + (issue.city || '')
     .toLowerCase()
     .trim()
     .normalize('NFD')
