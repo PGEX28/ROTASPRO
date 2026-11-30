@@ -40,8 +40,7 @@ function isValidIssue(value: unknown): value is AuditIssue {
 }
 
 function getAddressHash(issue: AuditIssue): string {
-  const normalized = issue.raw_address + '_' + (issue.city || '')
-    .toLowerCase()
+  const normalized = (issue.raw_address + '_' + (issue.city || '')).toLowerCase()
     .trim()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -100,7 +99,7 @@ export async function POST(req: NextRequest) {
 
       const evaluatedSuggestion = {
         ...suggestion,
-        location_type: issue.location_type || 'UNKNOWN',
+        location_type: issue.location_type,
       }
 
       if (config.auto_learning_enabled &&
