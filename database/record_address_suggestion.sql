@@ -22,7 +22,7 @@ declare
 begin
   if p_normalized_address is null
      or length(p_normalized_address) = 0
-     or length(p_normalized_address) > 2048
+     or length(p_normalized_address) > 4096
      or p_normalized_address !~ '^[A-Za-z0-9+/]+={0,2}$'
      or p_match_reason is null
      or p_match_reason not in ('MATCH_STREET_ONLY', 'NUMBER_MISMATCH', 'STREET_MISMATCH')
