@@ -8,7 +8,8 @@ create or replace function public.admin_adjust_credits(
   p_admin_id uuid,
   p_target_email text,
   p_action text,
-  p_amount integer default 0
+  p_amount integer default 0,
+  p_auth_method text default 'SESSION'
 )
 returns table (
   target_user_id uuid,
@@ -25,8 +26,20 @@ declare
   v_previous integer;
   v_new integer;
 begin
-  if p_admin_id is null or p_target_email is null or length(trim(p_target_email)) = 0 then
-    raise exception 'Admin and target email are required';
+  if p_target_email is null or length(trim(p_target_email)) = 0 then
+    raise exception 'Target email is required';
+  end if;
+
+  if p_auth_method is null or p_auth_method not in ('SESSION', 'ADMIN_SECRET') then
+    raise exception 'Invalid administrator authentication method';
+  end if;
+
+  if p_auth_method = 'SESSION' and p_admin_id is null then
+    raise exception 'Admin identity is required for session authorization';
+  end if;
+
+  if p_auth_method = 'ADMIN_SECRET' and p_admin_id is not null then
+    raise exception 'Secret authorization must not provide an admin identity';
   end if;
 
   if p_action is null or p_action not in ('manual_credit_add', 'manual_credit_reset') then
@@ -41,12 +54,14 @@ begin
     raise exception 'Reset action does not accept a credit amount';
   end if;
 
-  select is_admin into v_is_admin
-    from public.profiles
-   where id = p_admin_id;
+  if p_auth_method = 'SESSION' then
+    select is_admin into v_is_admin
+      from public.profiles
+     where id = p_admin_id;
 
-  if coalesce(v_is_admin, false) is not true then
-    raise exception 'Administrator permission required';
+    if coalesce(v_is_admin, false) is not true then
+      raise exception 'Administrator permission required';
+    end if;
   end if;
 
   select id, coalesce(credits, 0)
@@ -82,7 +97,8 @@ begin
     jsonb_build_object(
       'target_email', trim(p_target_email),
       'previous_credits', v_previous,
-      'new_credits', v_new
+      'new_credits', v_new,
+      'auth_method', p_auth_method
     ),
     now()
   );
@@ -91,7 +107,7 @@ begin
 end;
 $$;
 
-revoke all on function public.admin_adjust_credits(uuid, text, text, integer)
+revoke all on function public.admin_adjust_credits(uuid, text, text, integer, text)
   from public, anon, authenticated;
 grant execute on function public.admin_adjust_credits(uuid, text, text, integer)
   to service_role;
