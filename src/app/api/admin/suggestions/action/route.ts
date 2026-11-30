@@ -1,12 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { isAdmin } from '@/lib/supabase-server'
+import { createClient } from '@/lib/supabase-server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
 export async function POST(req: NextRequest) {
   try {
-    if (!(await isAdmin())) {
+    const authClient = await createClient()
+    const { data: { user }, error: authError } = await authClient.auth.getUser()
+    if (authError || !user) {
+      return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
+    }
+
+    const { data: profile, error: profileError } = await authClient
+      .from('profiles')
+      .select('is_admin')
+      .eq('id', user.id)
+      .single()
+
+    if (profileError || !profile?.is_admin) {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
     }
 
@@ -23,7 +35,7 @@ export async function POST(req: NextRequest) {
     const { data, error } = await supabase.rpc('resolve_address_suggestion', {
       p_suggestion_id: id,
       p_action: action,
-      p_admin_id: null,
+      p_admin_id: user.id,
     })
 
     if (error) {
