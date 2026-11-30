@@ -277,11 +277,23 @@ export default function DashboardPage() {
            ).map(([id, risk]) => ({ id, risk }));
 
           if (uniqueUsageLogs.length > 0) {
-            fetch('/api/corrections/usage', {
-              method: 'POST',
-              body: JSON.stringify({ metrics: uniqueUsageLogs }),
-              headers: { 'Content-Type': 'application/json' }
-            }).catch(e => console.error("Falha ao registrar uso de correcao", e));
+            // A API aceita até 100 métricas por requisição.
+            // Dividimos listas maiores em lotes para não limitar o tamanho da planilha.
+            void (async () => {
+              const batchSize = 100;
+              for (let i = 0; i < uniqueUsageLogs.length; i += batchSize) {
+                const metricsBatch = uniqueUsageLogs.slice(i, i + batchSize);
+                const response = await fetch('/api/corrections/usage', {
+                  method: 'POST',
+                  body: JSON.stringify({ metrics: metricsBatch }),
+                  headers: { 'Content-Type': 'application/json' }
+                });
+
+                if (!response.ok) {
+                  throw new Error(`Falha ao registrar lote de uso (HTTP ${response.status})`);
+                }
+              }
+            })().catch(e => console.error("Falha ao registrar uso de correcao", e));
           }
         } catch (usageErr) {
           console.error("Falha silenciosa ao registrar uso:", usageErr);
