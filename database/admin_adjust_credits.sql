@@ -109,5 +109,5 @@ $$;
 
 revoke all on function public.admin_adjust_credits(uuid, text, text, integer, text)
   from public, anon, authenticated;
-grant execute on function public.admin_adjust_credits(uuid, text, text, integer)
+grant execute on function public.admin_adjust_credits(uuid, text, text, integer, text)
   to service_role;
