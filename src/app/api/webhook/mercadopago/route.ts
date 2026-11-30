@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { MercadoPagoConfig, Payment } from 'mercadopago'
-import { supabaseAdmin } from '@/lib/supabase-admin'
+import { getSupabaseAdmin } from '@/lib/supabase-admin'
 
 const MP_ACCESS_TOKEN = (process.env.MP_ACCESS_TOKEN || '').trim()
 const PURCHASE_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -60,7 +60,8 @@ export async function POST(req: Request) {
 
     // One database function locks the purchase row, validates its stored amount,
     // increments credits, and marks it paid in the same transaction.
-    const { data: result, error } = await supabaseAdmin.rpc('process_approved_purchase', {
+    const admin = getSupabaseAdmin()
+    const { data: result, error } = await admin.rpc('process_approved_purchase', {
       p_purchase_id: externalReference,
       p_paid_amount: paidAmount,
     })
