@@ -38,6 +38,7 @@ export default function DashboardPage() {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const router = useRouter()
   const supabaseRef = useRef<ReturnType<typeof createClient> | null>(null)
+  const processingLockRef = useRef(false)
 
   useEffect(() => {
     const supabase = createClient()
@@ -176,15 +177,36 @@ export default function DashboardPage() {
       return
     }
     if (credits < 1) { setError('Créditos insuficientes. Adquira mais créditos para continuar.'); return }
+    if (processingLockRef.current) return
+    processingLockRef.current = true
+
+    const fileFingerprint = [file.name, file.size, file.lastModified].join(':')
+    const pendingRequestStorageKey = 'rotaspro.pending-credit-deduction'
+    let deductionRequestId = ''
+    try {
+      const pendingRequest = JSON.parse(sessionStorage.getItem(pendingRequestStorageKey) || 'null') as { fileFingerprint?: string; requestId?: string } | null
+      if (pendingRequest?.fileFingerprint === fileFingerprint && typeof pendingRequest.requestId === 'string') {
+        deductionRequestId = pendingRequest.requestId
+      }
+    } catch {
+      // Storage can be unavailable; this attempt still gets an in-memory request ID.
+    }
+    if (!deductionRequestId) deductionRequestId = crypto.randomUUID()
+    try {
+      sessionStorage.setItem(pendingRequestStorageKey, JSON.stringify({ fileFingerprint, requestId: deductionRequestId }))
+    } catch {
+      // The API still enforces idempotency for retries within this page session.
+    }
+
     setError(null); setPersistenceWarning(null); setScreen('processing'); setProgress(0); setSteps(['active', 'idle', 'idle'])
     setStats({ total: 0, rooftop: 0, corrected: 0, errors: 0 })
     setProcessedRows([])
     setCurrentAddress('')
 
-    const XLSX = await import('xlsx')
     const reader = new FileReader()
     reader.onload = async (e) => {
       try {
+        const XLSX = await import('xlsx')
         await animateProgress(0, 25)
         const wb = XLSX.read(e.target!.result, { type: 'array' })
         const ws = wb.Sheets[wb.SheetNames[0]]
@@ -228,11 +250,35 @@ export default function DashboardPage() {
 
         // Deduct through the authenticated server route. The browser never receives
         // permission to execute the privileged credit RPC directly.
-        const deductionResponse = await fetch('/api/credits/deduct', { method: 'POST' })
-        const deductionResult = await deductionResponse.json().catch(() => null)
-        if (!deductionResponse.ok || !deductionResult?.success) {
-          throw new Error(deductionResult?.error || 'Não foi possível confirmar o desconto do crédito. Tente novamente.')
+        let deductionConfirmed = false
+        let deductionFailure: Error | null = null
+        for (let attempt = 0; attempt < 2 && !deductionConfirmed; attempt++) {
+          let deductionResponse: Response
+          try {
+            deductionResponse = await fetch('/api/credits/deduct', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ requestId: deductionRequestId }),
+            })
+          } catch (networkError) {
+            deductionFailure = networkError instanceof Error ? networkError : new Error('Falha de conexão ao confirmar o crédito.')
+            if (attempt === 1) throw deductionFailure
+            continue
+          }
+
+          const deductionResult = await deductionResponse.json().catch(() => null)
+          if (deductionResponse.ok && deductionResult?.success) {
+            deductionConfirmed = true
+            break
+          }
+
+          deductionFailure = new Error(deductionResult?.error || 'Não foi possível confirmar o desconto do crédito.')
+          if (deductionResponse.status < 500 || attempt === 1) throw deductionFailure
         }
+        if (!deductionConfirmed) {
+          throw deductionFailure || new Error('Não foi possível confirmar o desconto do crédito. Tente novamente.')
+        }
+        try { sessionStorage.removeItem(pendingRequestStorageKey) } catch { /* Non-fatal: debit is confirmed. */ }
 
         setCredits((c) => Math.max(0, c - 1))
         setProcessedWB(wbOut)
@@ -346,7 +392,14 @@ export default function DashboardPage() {
       } catch (err: unknown) {
         setError('Erro ao processar: ' + (err instanceof Error ? err.message : 'Erro desconhecido'))
         setScreen('upload')
+      } finally {
+        processingLockRef.current = false
       }
+    }
+    reader.onerror = () => {
+      setError('Não foi possível ler o arquivo selecionado. Tente novamente.')
+      setScreen('upload')
+      processingLockRef.current = false
     }
     reader.readAsArrayBuffer(file)
   }
