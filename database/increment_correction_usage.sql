@@ -87,7 +87,7 @@ begin
 
     -- Mirrors shouldAutoDisable(): fail_count >= 3 OR invalid_count >= 2.
     if v_fail_count >= 3 or v_invalid_count >= 2 then
-      v_becoming_blacklisted := v_current.last_auto_action = 'AUTO_DISABLED';
+      v_becoming_blacklisted := coalesce(v_current.last_auto_action = 'AUTO_DISABLED', false);
 
       update public.address_corrections
          set usage_count = v_usage_count,
