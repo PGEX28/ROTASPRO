@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createClient } from '@/lib/supabase'
 import Navbar from '@/components/ui/Navbar'
 import {
@@ -45,9 +45,12 @@ interface HistoryRecord {
 export default function QualityDashboard() {
   const [records, setRecords] = useState<HistoryRecord[]>([])
   const [loading, setLoading] = useState(true)
-  const supabase = createClient()
+  const supabaseRef = useRef<ReturnType<typeof createClient> | null>(null)
 
   useEffect(() => {
+    const supabase = createClient()
+    supabaseRef.current = supabase
+
     async function loadAll() {
       const { data } = await supabase
         .from('processing_history')
