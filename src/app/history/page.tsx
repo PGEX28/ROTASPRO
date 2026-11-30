@@ -16,13 +16,19 @@ function fmt(dateStr: string) {
 
 async function handleDownload(supabase: ReturnType<typeof createClient>, filePath: string, fileName: string) {
   const { data, error } = await supabase.storage.from('processed-files').download(filePath)
-  if (error || !data) return
+  if (error) throw new Error(error.message || 'Não foi possível baixar a planilha.')
+  if (!data) throw new Error('O arquivo não foi encontrado no armazenamento.')
+
   const url = URL.createObjectURL(data)
   const a = document.createElement('a')
   a.href = url
   a.download = `${fileName}.xlsx`
+  document.body.appendChild(a)
   a.click()
-  URL.revokeObjectURL(url)
+  a.remove()
+
+  // Keep the object URL alive briefly so the browser can begin the download.
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
 function SkeletonCard() {
@@ -47,6 +53,7 @@ export default function HistoryPage() {
   const [purchases, setPurchases] = useState<Purchase[]>([])
   const [tab, setTab] = useState<'processing' | 'purchases'>('processing')
   const [loading, setLoading] = useState(true)
+  const [downloadError, setDownloadError] = useState<string | null>(null)
   const router = useRouter()
   const supabaseRef = useRef<ReturnType<typeof createClient> | null>(null)
 
@@ -160,6 +167,12 @@ export default function HistoryPage() {
           ))}
         </div>
 
+        {downloadError && (
+          <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-400">
+            {downloadError}
+          </p>
+        )}
+
         {/* ── Content ── */}
         {loading ? (
           <div className="flex flex-col gap-3">
@@ -197,7 +210,14 @@ export default function HistoryPage() {
                       <button
                         onClick={() => {
                           const supabase = supabaseRef.current
-                          if (supabase) void handleDownload(supabase, record.file_path!, record.file_name)
+                          setDownloadError(null)
+                          if (supabase) {
+                            void handleDownload(supabase, record.file_path!, record.file_name)
+                              .catch((err: unknown) => {
+                                console.error('Falha ao baixar planilha:', err)
+                                setDownloadError(err instanceof Error ? err.message : 'Não foi possível baixar a planilha.')
+                              })
+                          }
                         }}
                         className="w-8 h-8 rounded-lg bg-[rgba(34,197,94,0.1)] flex items-center justify-center hover:bg-[rgba(34,197,94,0.2)] transition-colors"
                         title="Baixar planilha"
