@@ -4,21 +4,30 @@ import { createClient } from '@/lib/supabase-server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
 import { revalidatePath } from 'next/cache'
 
+async function requireAdmin() {
+  const supabase = await createClient()
+  const { data: { user }, error: authError } = await supabase.auth.getUser()
+
+  if (authError || !user) {
+    throw new Error('Não autenticado')
+  }
+
+  const { data: profile, error: profileError } = await supabase
+    .from('profiles')
+    .select('is_admin')
+    .eq('id', user.id)
+    .single()
+
+  if (profileError || !profile?.is_admin) {
+    throw new Error('Acesso negado')
+  }
+
+  return user
+}
+
 export async function fetchAllUsersAction() {
   try {
-    const supabase = await createClient()
-    const { data: { user: currentUser } } = await supabase.auth.getUser()
-
-    if (!currentUser) throw new Error('Não autenticado')
-
-    // Verificar se é admin
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('is_admin')
-      .eq('id', currentUser.id)
-      .single()
-
-    if (!profile?.is_admin) throw new Error('Acesso negado')
+    await requireAdmin()
 
     const adminSupabase = getSupabaseAdmin()
     const { data: users, error } = await adminSupabase
@@ -29,135 +38,92 @@ export async function fetchAllUsersAction() {
     if (error) throw error
 
     return { success: true, users: users || [] }
-  } catch (error: any) {
-    return { success: false, error: error.message }
+  } catch (error: unknown) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Falha ao carregar usuários',
+    }
   }
 }
 
 export async function addCreditsManualAction(targetEmail: string, amount: number) {
   try {
-    const supabase = await createClient()
-    const { data: { user: currentUser } } = await supabase.auth.getUser()
+    const currentUser = await requireAdmin()
 
-    if (!currentUser) {
-      throw new Error('Não autenticado')
+    if (typeof targetEmail !== 'string' || !targetEmail.trim()) {
+      throw new Error('E-mail do usuário inválido.')
     }
 
-    if (amount <= 0) {
-      throw new Error('A quantidade de créditos deve ser maior que zero.')
+    if (!Number.isSafeInteger(amount) || amount <= 0 || amount > 2147483647) {
+      throw new Error('A quantidade de créditos deve ser um inteiro positivo válido.')
     }
 
-    // 1. Verificar se é admin
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('is_admin')
-      .eq('id', currentUser.id)
-      .single()
-
-    if (!profile?.is_admin) {
-      throw new Error('Permissão negada. Apenas administradores podem adicionar créditos.')
-    }
-
-    // 2. Buscar usuário alvo
     const adminSupabase = getSupabaseAdmin()
-    const { data: targetProfile, error: targetError } = await adminSupabase
-      .from('profiles')
-      .select('id, credits')
-      .eq('email', targetEmail)
-      .single()
+    const { data, error } = await adminSupabase.rpc('admin_adjust_credits', {
+      p_admin_id: currentUser.id,
+      p_target_email: targetEmail.trim(),
+      p_action: 'manual_credit_add',
+      p_amount: amount,
+    })
 
-    if (targetError || !targetProfile) {
-      throw new Error('Usuário alvo não encontrado.')
+    if (error) {
+      console.error('Atomic admin credit addition failed:', error)
+      throw new Error('Não foi possível adicionar os créditos. Nenhuma alteração foi confirmada.')
     }
 
-    // 3. Atualizar créditos
-    const newBalance = (targetProfile.credits || 0) + amount
-    const { error: updateError } = await adminSupabase
-      .from('profiles')
-      .update({ credits: newBalance })
-      .eq('id', targetProfile.id)
-
-    if (updateError) {
-      throw new Error('Falha ao atualizar créditos no banco.')
+    if (!data?.[0]) {
+      throw new Error('O banco não confirmou a atualização dos créditos.')
     }
-
-    // 4. Registrar log administrativo
-    await adminSupabase
-      .from('admin_logs')
-      .insert({
-        admin_id: currentUser.id,
-        target_user_id: targetProfile.id,
-        action_type: 'manual_credit_add',
-        amount: amount,
-        metadata: {
-          target_email: targetEmail,
-          previous_credits: targetProfile.credits,
-          new_credits: newBalance
-        }
-      })
 
     revalidatePath('/admin/credits')
-    return { success: true, message: `${amount} créditos adicionados ao usuário ${targetEmail}` }
-
-  } catch (error: any) {
+    return {
+      success: true,
+      message: `${amount} créditos adicionados ao usuário ${targetEmail.trim()}`,
+    }
+  } catch (error: unknown) {
     console.error('Admin Credit Action Error:', error)
-    return { success: false, error: error.message }
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Erro ao adicionar créditos',
+    }
   }
 }
 
 export async function resetCreditsAction(targetEmail: string) {
   try {
-    const supabase = await createClient()
-    const { data: { user: currentUser } } = await supabase.auth.getUser()
+    const currentUser = await requireAdmin()
 
-    if (!currentUser) throw new Error('Não autenticado')
+    if (typeof targetEmail !== 'string' || !targetEmail.trim()) {
+      throw new Error('E-mail do usuário inválido.')
+    }
 
-    // 1. Verificar se é admin
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('is_admin')
-      .eq('id', currentUser.id)
-      .single()
-
-    if (!profile?.is_admin) throw new Error('Acesso negado')
-
-    // 2. Buscar usuário alvo
     const adminSupabase = getSupabaseAdmin()
-    const { data: targetProfile, error: targetError } = await adminSupabase
-      .from('profiles')
-      .select('id, credits')
-      .eq('email', targetEmail)
-      .single()
+    const { data, error } = await adminSupabase.rpc('admin_adjust_credits', {
+      p_admin_id: currentUser.id,
+      p_target_email: targetEmail.trim(),
+      p_action: 'manual_credit_reset',
+      p_amount: 0,
+    })
 
-    if (targetError || !targetProfile) throw new Error('Usuário não encontrado')
+    if (error) {
+      console.error('Atomic admin credit reset failed:', error)
+      throw new Error('Não foi possível zerar os créditos. Nenhuma alteração foi confirmada.')
+    }
 
-    // 3. Zerar créditos
-    const { error: updateError } = await adminSupabase
-      .from('profiles')
-      .update({ credits: 0 })
-      .eq('id', targetProfile.id)
-
-    if (updateError) throw new Error('Falha ao zerar créditos')
-
-    // 4. Registrar log
-    await adminSupabase
-      .from('admin_logs')
-      .insert({
-        admin_id: currentUser.id,
-        target_user_id: targetProfile.id,
-        action_type: 'manual_credit_reset',
-        amount: 0,
-        metadata: {
-          target_email: targetEmail,
-          previous_credits: targetProfile.credits,
-          new_credits: 0
-        }
-      })
+    if (!data?.[0]) {
+      throw new Error('O banco não confirmou a zeragem dos créditos.')
+    }
 
     revalidatePath('/admin/credits')
-    return { success: true, message: `Créditos do usuário ${targetEmail} foram zerados.` }
-  } catch (error: any) {
+    return {
+      success: true,
+      message: `Créditos do usuário ${targetEmail.trim()} foram zerados.`,
+    }
+  } catch (error: unknown) {
     console.error('Admin Reset Action Error:', error)
-    return { success: false, error: error.message }
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Erro ao zerar créditos',
+    }
   }
 }
