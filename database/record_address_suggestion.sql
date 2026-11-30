@@ -25,7 +25,7 @@ declare
 begin
   if p_raw_address is null or length(trim(p_raw_address)) = 0 or length(p_raw_address) > 500
      or coalesce(length(p_city), 0) > 200
-     or p_match_reason not in ('MATCH_STREET_ONLY', 'NUMBER_MISMATCH', 'STREET_MISMATCH')
+     or p_match_reason is null or p_match_reason not in ('MATCH_STREET_ONLY', 'NUMBER_MISMATCH', 'STREET_MISMATCH')
      or p_distance_km is null or p_distance_km < 0 or p_distance_km > 1000
      or p_google_lat is null or p_google_lat < -90 or p_google_lat > 90
      or p_google_lng is null or p_google_lng < -180 or p_google_lng > 180
