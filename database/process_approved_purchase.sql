@@ -49,7 +49,8 @@ begin
 
   update public.profiles
      set credits = coalesce(credits, 0) + v_credits
-   where id = v_user_id;
+   where id = v_user_id
+     and coalesce(credits, 0) <= 2147483647 - v_credits;
 
   if not found then
     raise exception 'Profile missing for purchase %', p_purchase_id;
