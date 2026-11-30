@@ -16,11 +16,6 @@ export default function UpdatePasswordPage() {
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
 
-  const supabase = createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  )
-
   async function handleUpdatePassword(e: React.FormEvent) {
     e.preventDefault()
     
@@ -39,6 +34,10 @@ export default function UpdatePasswordPage() {
     setSuccess(false)
 
     try {
+      const supabase = createBrowserClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+      )
       const { error } = await supabase.auth.updateUser({
         password: password
       })
@@ -63,6 +62,10 @@ export default function UpdatePasswordPage() {
 
   // Se o usuário clicar em Voltar ao Login
   const handleLogoutAndGoBack = async () => {
+    const supabase = createBrowserClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+    )
     await supabase.auth.signOut()
     router.push('/login')
   }
