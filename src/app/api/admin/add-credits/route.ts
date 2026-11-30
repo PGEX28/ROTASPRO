@@ -1,83 +1,85 @@
 import { z } from 'zod'
-import { createClient } from '@supabase/supabase-js'
-import { isAdmin } from '@/lib/supabase-server'
 import { NextResponse } from 'next/server'
+import { createClient } from '@/lib/supabase-server'
+import { getSupabaseAdmin } from '@/lib/supabase-admin'
+
 const addCreditsSchema = z.object({
   email: z.string().email('E-mail inválido'),
-  credits: z.number().int().positive('A quantidade deve ser um número inteiro positivo'),
-}).strict() // Bloqueia campos extras não mapeados
-
-// Lazy-init admin client to avoid build-time crash
-function getAdmin() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
-  )
-}
+  credits: z.number().int().positive('A quantidade deve ser um número inteiro positivo').max(2147483647),
+}).strict()
 
 export async function POST(request: Request) {
   try {
-    const isUserAdmin = await isAdmin()
-    const secret = request.headers.get('X-Admin-Secret')
-    const adminSecret = process.env.ADMIN_SECRET
+    const sessionClient = await createClient()
+    const { data: { user }, error: authError } = await sessionClient.auth.getUser()
 
-    // Permite se for Admin via sessão OU se tiver a chave secreta correta
-    const isAuthorized = isUserAdmin || (adminSecret && secret === adminSecret)
+    let adminId: string | null = null
+    let authorizedBySession = false
 
-    if (!isAuthorized) {
-      return NextResponse.json({ error: 'Não autorizado. Acesso restrito a administradores.' }, { status: 401 })
+    if (!authError && user) {
+      const { data: profile, error: profileError } = await sessionClient
+        .from('profiles')
+        .select('is_admin')
+        .eq('id', user.id)
+        .single()
+
+      if (!profileError && profile?.is_admin) {
+        adminId = user.id
+        authorizedBySession = true
+      }
     }
 
-    const json = await request.json()
-    
-    // 1. Validação de esquema (Anti-Payload Manipulation)
-    const result = addCreditsSchema.safeParse(json)
+    if (!authorizedBySession) {
+      const suppliedSecret = request.headers.get('X-Admin-Secret')
+      const configuredSecret = process.env.ADMIN_SECRET
+      if (!configuredSecret || !suppliedSecret || suppliedSecret !== configuredSecret) {
+        return NextResponse.json({
+          error: 'Não autorizado. Acesso restrito a administradores.',
+        }, { status: 401 })
+      }
+    }
+
+    const body = await request.json().catch(() => null)
+    const result = addCreditsSchema.safeParse(body)
     if (!result.success) {
-      return NextResponse.json({ 
-        error: 'Payload inválido', 
-        details: result.error.format() 
+      return NextResponse.json({
+        error: 'Payload inválido',
+        details: result.error.format(),
       }, { status: 400 })
     }
 
     const { email, credits } = result.data
-
-    const creditsToAdd = parseInt(String(credits), 10)
-    if (isNaN(creditsToAdd) || creditsToAdd <= 0) {
-      return NextResponse.json({ error: 'Quantidade de créditos inválida.' }, { status: 400 })
-    }
-
-    // 2. Busca o usuário pelo e-mail
-    const { data: profile, error: searchError } = await getAdmin()
-      .from('profiles')
-      .select('id, email, credits')
-      .eq('email', email)
-      .single()
-
-    if (searchError || !profile) {
-      return NextResponse.json({ error: `Usuário ${email} não encontrado no banco de dados.` }, { status: 404 })
-    }
-
-    // 3. Adiciona os créditos ao saldo atual do usuário
-    const newBalance = (profile.credits || 0) + creditsToAdd
-
-    const { error: updateError } = await getAdmin()
-      .from('profiles')
-      .update({ credits: newBalance })
-      .eq('id', profile.id)
-
-    if (updateError) {
-      return NextResponse.json({ error: 'Erro ao salvar créditos no banco.', details: updateError }, { status: 500 })
-    }
-
-    // 4. Retorna sucesso!
-    return NextResponse.json({
-      success: true,
-      message: `${creditsToAdd} créditos adicionados com sucesso ao usuário ${email}!`,
-      saldo_anterior: profile.credits,
-      saldo_novo: newBalance
+    const supabase = getSupabaseAdmin()
+    const { data, error } = await supabase.rpc('admin_adjust_credits', {
+      p_admin_id: adminId,
+      p_target_email: email,
+      p_action: 'manual_credit_add',
+      p_amount: credits,
+      p_auth_method: authorizedBySession ? 'SESSION' : 'ADMIN_SECRET',
     })
 
-  } catch (error: any) {
-    return NextResponse.json({ error: 'Erro interno no servidor ou corpo da requisição malformado', details: error.message }, { status: 500 })
+    if (error) {
+      console.error('API admin credit adjustment failed:', error)
+      return NextResponse.json({
+        error: 'Não foi possível adicionar os créditos. Nenhuma alteração foi confirmada.',
+      }, { status: 500 })
+    }
+
+    const adjustment = data?.[0]
+    if (!adjustment) {
+      return NextResponse.json({ error: 'O banco não confirmou a atualização.' }, { status: 500 })
+    }
+
+    return NextResponse.json({
+      success: true,
+      message: `${credits} créditos adicionados com sucesso ao usuário ${email}!`,
+      saldo_anterior: adjustment.previous_credits,
+      saldo_novo: adjustment.new_credits,
+    })
+  } catch (error: unknown) {
+    console.error('Admin add-credits API Error:', error)
+    return NextResponse.json({
+      error: 'Erro interno no servidor ou corpo da requisição malformado',
+    }, { status: 500 })
   }
 }
