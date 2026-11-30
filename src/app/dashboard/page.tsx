@@ -214,12 +214,19 @@ export default function DashboardPage() {
           header: ['AT ID', 'Destination Address', 'Bairro', 'City', 'Zipcode/Postal code', 'Latitude', 'Longitude', 'Address Line 2', 'Pacotes na Parada'],
         })
         XLSX.utils.book_append_sheet(wbOut, wsOut, 'Planilha Processada')
-        setProcessedWB(wbOut)
-
         const totalPacotes = transformed.reduce((acc: number, r: OutputRow) => acc + String(r['Pacotes na Parada']).split(',').length, 0)
 
-        const { error: creditErr } = await supabase.rpc('deduct_credit', { user_id_input: userId })
-        if (!creditErr) { setCredits((c) => c - 1); setProcessedCount((c) => c + 1) }
+        // Deduct through the authenticated server route. The browser never receives
+        // permission to execute the privileged credit RPC directly.
+        const deductionResponse = await fetch('/api/credits/deduct', { method: 'POST' })
+        const deductionResult = await deductionResponse.json().catch(() => null)
+        if (!deductionResponse.ok || !deductionResult?.success) {
+          throw new Error(deductionResult?.error || 'Não foi possível confirmar o desconto do crédito. Tente novamente.')
+        }
+
+        setCredits((c) => Math.max(0, c - 1))
+        setProcessedCount((c) => c + 1)
+        setProcessedWB(wbOut)
 
         const date = new Date().toLocaleDateString('pt-BR').replace(/\//g, '-')
         const fileNameToSave = `Rota Corrigida - ${date}`
