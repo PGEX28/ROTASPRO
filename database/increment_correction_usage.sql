@@ -38,10 +38,10 @@ begin
   -- Validate and process each correction once. Route-level validation also
   -- deduplicates IDs and retains the highest risk observed for each one.
   for v_metric in
-    select item->>'id' as id, coalesce(item->>'risk', 'OK') as risk
-      from jsonb_array_elements(p_metrics) as item
+    select metric->>'id' as id, coalesce(metric->>'risk', 'OK') as risk
+      from jsonb_array_elements(p_metrics) as metrics(metric)
   loop
-    if v_metric.id !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+    if coalesce(v_metric.id, '') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
        or v_metric.risk not in ('OK', 'SUSPECT', 'INVALID') then
       raise exception 'Invalid correction metric';
     end if;
