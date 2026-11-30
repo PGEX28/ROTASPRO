@@ -29,7 +29,7 @@ begin
     raise exception 'Admin and target email are required';
   end if;
 
-  if p_action not in ('manual_credit_add', 'manual_credit_reset') then
+  if p_action is null or p_action not in ('manual_credit_add', 'manual_credit_reset') then
     raise exception 'Unsupported credit action';
   end if;
 
