@@ -27,10 +27,10 @@ export default function SuggestionsPage() {
   const [loading, setLoading] = useState(true)
   const [actingOn, setActingOn] = useState<string | null>(null)
   const router = useRouter()
-  const supabase = createClient()
 
   useEffect(() => {
     async function load() {
+      const supabase = createClient()
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) return router.push('/')
 
@@ -39,12 +39,12 @@ export default function SuggestionsPage() {
         return router.push('/dashboard')
       }
 
-      fetchSuggestions()
+      fetchSuggestions(supabase)
     }
     load()
   }, [])
 
-  async function fetchSuggestions() {
+  async function fetchSuggestions(supabase: ReturnType<typeof createClient>) {
     setLoading(true)
     const { data } = await supabase
       .from('address_suggestions')
