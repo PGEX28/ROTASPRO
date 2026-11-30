@@ -48,11 +48,6 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Falta configuração do sistema.' }, { status: 503 })
     }
 
-    if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
-      console.error('⛔ Configuração administrativa do Supabase ausente para checkout.')
-      return NextResponse.json({ error: 'Serviço temporariamente indisponível.' }, { status: 503 })
-    }
-
     const { data: purchase, error: purchaseError } = await supabase
       .from('purchases')
       .insert({
