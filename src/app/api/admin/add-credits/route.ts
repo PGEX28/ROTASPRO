@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { timingSafeEqual } from 'node:crypto'
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase-server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
@@ -7,6 +8,13 @@ const addCreditsSchema = z.object({
   email: z.string().email('E-mail inválido'),
   credits: z.number().int().positive('A quantidade deve ser um número inteiro positivo').max(2147483647),
 }).strict()
+
+function constantTimeSecretMatch(supplied: string, configured: string): boolean {
+  const suppliedBuffer = Buffer.from(supplied)
+  const configuredBuffer = Buffer.from(configured)
+  return suppliedBuffer.length === configuredBuffer.length &&
+    timingSafeEqual(suppliedBuffer, configuredBuffer)
+}
 
 export async function POST(request: Request) {
   try {
@@ -32,7 +40,7 @@ export async function POST(request: Request) {
     if (!authorizedBySession) {
       const suppliedSecret = request.headers.get('X-Admin-Secret')
       const configuredSecret = process.env.ADMIN_SECRET
-      if (!configuredSecret || !suppliedSecret || suppliedSecret !== configuredSecret) {
+      if (!configuredSecret || !suppliedSecret || !constantTimeSecretMatch(suppliedSecret, configuredSecret)) {
         return NextResponse.json({
           error: 'Não autorizado. Acesso restrito a administradores.',
         }, { status: 401 })
