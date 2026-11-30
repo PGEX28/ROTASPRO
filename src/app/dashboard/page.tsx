@@ -30,6 +30,7 @@ export default function DashboardPage() {
   const [processedWB, setProcessedWB] = useState<unknown>(null)
   const [isBasicMember, setIsBasicMember] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [persistenceWarning, setPersistenceWarning] = useState<string | null>(null)
   const [processedRows, setProcessedRows] = useState<ProcessedRowResult[]>([])
   const [currentAddress, setCurrentAddress] = useState<string>('')
   const [stats, setStats] = useState({ total: 0, rooftop: 0, corrected: 0, errors: 0 })
@@ -175,7 +176,7 @@ export default function DashboardPage() {
       return
     }
     if (credits < 1) { setError('Créditos insuficientes. Adquira mais créditos para continuar.'); return }
-    setError(null); setScreen('processing'); setProgress(0); setSteps(['active', 'idle', 'idle'])
+    setError(null); setPersistenceWarning(null); setScreen('processing'); setProgress(0); setSteps(['active', 'idle', 'idle'])
     setStats({ total: 0, rooftop: 0, corrected: 0, errors: 0 })
     setProcessedRows([])
     setCurrentAddress('')
@@ -216,6 +217,15 @@ export default function DashboardPage() {
         XLSX.utils.book_append_sheet(wbOut, wsOut, 'Planilha Processada')
         const totalPacotes = transformed.reduce((acc: number, r: OutputRow) => acc + String(r['Pacotes na Parada']).split(',').length, 0)
 
+        // Prepare the XLSX before charging so a local serialization error cannot
+        // consume a credit without producing a downloadable result.
+        const date = new Date().toLocaleDateString('pt-BR').replace(/\//g, '-')
+        const fileNameToSave = `Rota Corrigida - ${date}`
+        const XLSX_WRITE = await import('xlsx')
+        const xlsxBuffer = XLSX_WRITE.write(wbOut, { bookType: 'xlsx', type: 'array' })
+        const blob = new Blob([xlsxBuffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+        const filePath = `${userId}/${Date.now()}-${fileNameToSave}.xlsx`
+
         // Deduct through the authenticated server route. The browser never receives
         // permission to execute the privileged credit RPC directly.
         const deductionResponse = await fetch('/api/credits/deduct', { method: 'POST' })
@@ -225,28 +235,46 @@ export default function DashboardPage() {
         }
 
         setCredits((c) => Math.max(0, c - 1))
-        setProcessedCount((c) => c + 1)
         setProcessedWB(wbOut)
 
-        const date = new Date().toLocaleDateString('pt-BR').replace(/\//g, '-')
-        const fileNameToSave = `Rota Corrigida - ${date}`
+        // Storage and history are persistence enhancements: their failures must not
+        // hide the already-generated local XLSX from the customer.
+        const persistenceIssues: string[] = []
+        try {
+          const { error: uploadError } = await supabase.storage
+            .from('processed-files')
+            .upload(filePath, blob, { contentType: blob.type })
 
-        const XLSX_WRITE = await import('xlsx')
-        const xlsxBuffer = XLSX_WRITE.write(wbOut, { bookType: 'xlsx', type: 'array' })
-        const blob = new Blob([xlsxBuffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
-        const filePath = `${userId}/${Date.now()}-${fileNameToSave}.xlsx`
-        await supabase.storage.from('processed-files').upload(filePath, blob, { contentType: blob.type })
+          if (uploadError) {
+            console.error('Falha ao salvar planilha no histórico:', uploadError)
+            persistenceIssues.push('Não foi possível salvar uma cópia no histórico.')
+          } else {
+            const { error: historyError } = await supabase.from('processing_history').insert({
+              user_id: userId,
+              file_name: fileNameToSave,
+              packages_processed: totalPacotes,
+              stops_count: transformed.length,
+              manual_additions_count: unsequencedCount,
+              credits_used: 1,
+              file_path: filePath,
+              quality_summary: qualityStats
+            })
 
-        await supabase.from('processing_history').insert({ 
-          user_id: userId, 
-          file_name: fileNameToSave, 
-          packages_processed: totalPacotes, 
-          stops_count: transformed.length,
-          manual_additions_count: unsequencedCount,
-          credits_used: 1,
-          file_path: filePath,
-          quality_summary: qualityStats
-        })
+            if (historyError) {
+              console.error('Falha ao registrar histórico:', historyError)
+              persistenceIssues.push('A planilha foi salva, mas não apareceu no histórico.')
+            } else {
+              setProcessedCount((c) => c + 1)
+            }
+          }
+        } catch (persistenceError) {
+          console.error('Falha inesperada ao persistir processamento:', persistenceError)
+          persistenceIssues.push('Não foi possível concluir o salvamento no histórico.')
+        }
+
+        if (persistenceIssues.length > 0) {
+          setPersistenceWarning(persistenceIssues.join(' '))
+        }
 
         // Audit & Suggestions
         try {
@@ -548,6 +576,11 @@ export default function DashboardPage() {
                     <div>
                       <h2 className="font-syne font-extrabold text-2xl text-[var(--text)] mb-1.5">Processamento Concluído!</h2>
                       <p className="text-[var(--text-muted)] text-sm">Sua planilha foi otimizada com sucesso.</p>
+                      {persistenceWarning && (
+                        <p role="status" className="mt-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-300">
+                          {persistenceWarning} Baixe sua planilha agora; ela continua disponível neste dispositivo.
+                        </p>
+                      )}
                     </div>
                   </div>
 
