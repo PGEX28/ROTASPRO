@@ -3,32 +3,56 @@ import { MercadoPagoConfig, Payment } from 'mercadopago'
 import { createClient } from '@/lib/supabase-server'
 import { PLANS } from '@/lib/plans'
 
-// Configuração de token injetada dinamicamente para evitar cash sujo do Next.js
-
 export async function POST(req: Request) {
   try {
     const supabase = await createClient()
-    
-    // Recupera a sessão do usuário
-    const { data: { user } } = await supabase.auth.getUser()
+    const { data: { user }, error: authError } = await supabase.auth.getUser()
 
-    if (!user) {
+    if (authError || !user) {
       return NextResponse.json({ error: 'Não autorizado. Faça o login.' }, { status: 401 })
     }
 
-    const { id: planId } = await req.json()
+    if (!user.email) {
+      return NextResponse.json(
+        { error: 'Sua conta precisa ter um e-mail válido para gerar o PIX.' },
+        { status: 422 }
+      )
+    }
 
-    if (!planId) {
+    let body: unknown
+    try {
+      body = await req.json()
+    } catch {
+      return NextResponse.json({ error: 'JSON inválido.' }, { status: 400 })
+    }
+
+    const planId = body && typeof body === 'object' && !Array.isArray(body)
+      ? (body as { id?: unknown }).id
+      : null
+
+    if (typeof planId !== 'string' || !planId) {
       return NextResponse.json({ error: 'ID do plano não informado.' }, { status: 400 })
     }
 
     const plan = PLANS.find(p => p.id === planId)
-
     if (!plan) {
       return NextResponse.json({ error: 'Plano inválido ou não encontrado.' }, { status: 400 })
     }
 
-    // Criar purchase "pending" no banco de dados para atrelar a referência externa do Mercado Pago
+    // Check provider configuration before creating a pending purchase record.
+    let token = (process.env.MP_ACCESS_TOKEN || '').trim()
+    token = token.replace(/^['"]|['"]$/g, '')
+
+    if (!token) {
+      console.error('⛔ MP_ACCESS_TOKEN não configurado no backend.')
+      return NextResponse.json({ error: 'Falta configuração do sistema.' }, { status: 503 })
+    }
+
+    if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      console.error('⛔ Configuração administrativa do Supabase ausente para checkout.')
+      return NextResponse.json({ error: 'Serviço temporariamente indisponível.' }, { status: 503 })
+    }
+
     const { data: purchase, error: purchaseError } = await supabase
       .from('purchases')
       .insert({
@@ -36,7 +60,7 @@ export async function POST(req: Request) {
         plan_name: plan.name,
         amount_paid: plan.price,
         credits_added: plan.credits,
-        status: 'pending' // Ainda não pago
+        status: 'pending',
       })
       .select('id')
       .single()
@@ -46,38 +70,27 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Erro ao preparar a compra no banco de dados.' }, { status: 500 })
     }
 
-    let token = (process.env.MP_ACCESS_TOKEN || '').trim()
-    // Remove aspas acidentais inseridas no painel da Vercel
-    token = token.replace(/['"]+/g, '')
-
-    if (!token) {
-      console.error('⛔ ERRO: MP_ACCESS_TOKEN vazia no backend.')
-      return NextResponse.json({ error: 'Falta configuração do sistema.' }, { status: 500 })
-    }
-
-    // Gerar pagamento PIX no Mercado Pago
     const client = new MercadoPagoConfig({ accessToken: token })
     const payment = new Payment(client)
 
-    // A URL oficial do sistema engessada no código para bloquear qualquer erro de digitação do painel
-    const notificationDomain = 'https://corretor-de-rotas-pro.vercel.app'
-
+    // Keep the purchase ID as the provider idempotency key. If the provider
+    // retries/receives the same operation, it cannot create a duplicate charge.
     const mpPayment = await payment.create({
       body: {
         transaction_amount: plan.price,
         description: `Plano ${plan.name} - ${plan.credits} créditos`,
         payment_method_id: 'pix',
         payer: {
-          email: user.email || 'comprador@corretorderotas.com.br',
-          first_name: user?.user_metadata?.full_name?.split(' ')[0] || 'Cliente',
-          identification: {
-            type: 'CPF',
-            number: '12345678909' // CPF de teste padrão caso não haja um real
-          }
+          email: user.email,
+          first_name: user.user_metadata?.full_name?.split(' ')[0] || 'Cliente',
+          // Do not send a fabricated CPF. Mercado Pago's PIX API accepts
+          // payer.email without identification; collect a real document only
+          // if the provider later requires it for this account/payment flow.
         },
         external_reference: purchase.id,
-        notification_url: `${notificationDomain}/api/webhook/mercadopago`
-      }
+        notification_url: 'https://corretor-de-rotas-pro.vercel.app/api/webhook/mercadopago',
+      },
+      requestOptions: { idempotencyKey: purchase.id },
     })
 
     const pointOfInteraction = mpPayment.point_of_interaction || {}
@@ -92,10 +105,11 @@ export async function POST(req: Request) {
       qrCodeBase64: transactionData.qr_code_base64 || null,
       ticketUrl: transactionData.ticket_url || null,
       amount: plan.price,
-      credits: plan.credits
+      credits: plan.credits,
     })
-  } catch (err: any) {
-    console.error('ERRO ao gerar PIX:', err)
-    return NextResponse.json({ error: err.message || 'Erro interno no servidor' }, { status: 500 })
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Erro interno no servidor'
+    console.error('ERRO ao gerar PIX:', message)
+    return NextResponse.json({ error: 'Não foi possível gerar o PIX. Tente novamente.' }, { status: 500 })
   }
 }
