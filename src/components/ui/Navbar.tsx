@@ -16,10 +16,9 @@ export default function Navbar({ credits }: NavProps) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const router = useRouter()
-  const supabase = createClient()
-
   useEffect(() => {
     async function load() {
+      const supabase = createClient()
       try {
         const { data: { session } } = await supabase.auth.getSession()
         const user = session?.user
@@ -48,9 +47,10 @@ export default function Navbar({ credits }: NavProps) {
       }
     }
     load()
-  }, [supabase])
+  }, [])
 
   async function handleLogout() {
+    const supabase = createClient()
     await supabase.auth.signOut()
     router.push('/login')
   }
