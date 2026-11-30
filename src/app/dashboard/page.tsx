@@ -578,7 +578,7 @@ export default function DashboardPage() {
                       <p className="text-[var(--text-muted)] text-sm">Sua planilha foi otimizada com sucesso.</p>
                       {persistenceWarning && (
                         <p role="status" className="mt-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-300">
-                          {persistenceWarning} Baixe sua planilha agora; ela continua disponível neste dispositivo.
+                          {persistenceWarning} Baixe sua planilha agora; ela ainda está disponível nesta tela.
                         </p>
                       )}
                     </div>
