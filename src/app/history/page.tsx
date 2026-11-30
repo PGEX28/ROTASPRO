@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient, type ProcessingRecord, type Purchase } from '@/lib/supabase'
 import Navbar from '@/components/ui/Navbar'
@@ -14,9 +14,7 @@ function fmt(dateStr: string) {
   }).format(new Date(dateStr))
 }
 
-const supabase = createClient()
-
-async function handleDownload(filePath: string, fileName: string) {
+async function handleDownload(supabase: ReturnType<typeof createClient>, filePath: string, fileName: string) {
   const { data, error } = await supabase.storage.from('processed-files').download(filePath)
   if (error || !data) return
   const url = URL.createObjectURL(data)
@@ -50,9 +48,12 @@ export default function HistoryPage() {
   const [tab, setTab] = useState<'processing' | 'purchases'>('processing')
   const [loading, setLoading] = useState(true)
   const router = useRouter()
-  const supabase = createClient()
+  const supabaseRef = useRef<ReturnType<typeof createClient> | null>(null)
 
   useEffect(() => {
+    const supabase = createClient()
+    supabaseRef.current = supabase
+
     async function load() {
       try {
         const { data: { user } } = await supabase.auth.getUser()
@@ -194,7 +195,10 @@ export default function HistoryPage() {
                   <div className="flex items-center gap-2 flex-shrink-0">
                     {record.file_path && (
                       <button
-                        onClick={() => handleDownload(record.file_path!, record.file_name)}
+                        onClick={() => {
+                          const supabase = supabaseRef.current
+                          if (supabase) void handleDownload(supabase, record.file_path!, record.file_name)
+                        }}
                         className="w-8 h-8 rounded-lg bg-[rgba(34,197,94,0.1)] flex items-center justify-center hover:bg-[rgba(34,197,94,0.2)] transition-colors"
                         title="Baixar planilha"
                       >
