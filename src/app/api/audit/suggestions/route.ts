@@ -1,26 +1,54 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
+import { getSupabaseAdmin } from '@/lib/supabase-admin'
 import { getAutoLearningConfig, shouldAutoApprove, autoApproveSuggestion } from '@/lib/auto-learning'
 import { isAdmin } from '@/lib/supabase-server'
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL
-const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY
+type AuditIssue = {
+  raw_address: string
+  city?: string
+  match_reason: 'MATCH_STREET_ONLY' | 'NUMBER_MISMATCH' | 'STREET_MISMATCH'
+  distance_km: number
+  google_lat: number
+  google_lng: number
+  shopee_lat: number
+  shopee_lng: number
+  location_type?: string
+}
 
-// Função helper para consolidar a confiabilidade (10 a 100)
 function calculateConfidence(occurrences: number, avgDistanceKm: number, streetMismatchCount: number): number {
-  let score = 50; // Base média
+  let score = 50
+  score += Math.min(occurrences * 5, 25)
 
-  // Ocorrências valorizam muito a sugestão
-  score += Math.min(occurrences * 5, 25);
-  
-  // Distâncias curtas (<= 0.2km) aumentam a confiança.
-  if (avgDistanceKm <= 0.2) score += 15;
-  else if (avgDistanceKm > 2.0) score -= 20;
+  if (avgDistanceKm <= 0.2) score += 15
+  else if (avgDistanceKm > 2.0) score -= 20
 
-  // Penaliza se há erro frequente de variante (rua diferente detectada internamente)
-  if (streetMismatchCount > 0) score -= Math.min(streetMismatchCount * 10, 30);
+  if (streetMismatchCount > 0) score -= Math.min(streetMismatchCount * 10, 30)
 
-  return Math.max(10, Math.min(score, 100)); // clamp(10, 100)
+  return Math.max(10, Math.min(score, 100))
+}
+
+function isCoordinate(value: unknown, min: number, max: number): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max
+}
+
+function isValidIssue(value: unknown): value is AuditIssue {
+  if (!value || typeof value !== 'object') return false
+  const issue = value as Record<string, unknown>
+
+  return typeof issue.raw_address === 'string' &&
+    issue.raw_address.trim().length > 0 &&
+    issue.raw_address.length <= 500 &&
+    (issue.city === undefined || (typeof issue.city === 'string' && issue.city.length <= 200)) &&
+    ['MATCH_STREET_ONLY', 'NUMBER_MISMATCH', 'STREET_MISMATCH'].includes(String(issue.match_reason)) &&
+    typeof issue.distance_km === 'number' &&
+    Number.isFinite(issue.distance_km) &&
+    issue.distance_km >= 0 &&
+    issue.distance_km <= 1000 &&
+    isCoordinate(issue.google_lat, -90, 90) &&
+    isCoordinate(issue.google_lng, -180, 180) &&
+    isCoordinate(issue.shopee_lat, -90, 90) &&
+    isCoordinate(issue.shopee_lng, -180, 180) &&
+    (issue.location_type === undefined || (typeof issue.location_type === 'string' && issue.location_type.length <= 80))
 }
 
 export async function POST(req: NextRequest) {
@@ -28,138 +56,148 @@ export async function POST(req: NextRequest) {
     if (!(await isAdmin())) {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
     }
-    const { issues } = await req.json()
-    if (!issues || !Array.isArray(issues)) {
+
+    const body = await req.json().catch(() => null)
+    if (!body || !Array.isArray(body.issues) || body.issues.length === 0 || body.issues.length > 500) {
       return NextResponse.json({ error: 'Payload inválido' }, { status: 400 })
     }
 
-    const supabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!)
+    if (!body.issues.every(isValidIssue)) {
+      return NextResponse.json({ error: 'Uma ou mais ocorrências possuem dados inválidos' }, { status: 400 })
+    }
+
+    const issues = body.issues as AuditIssue[]
+    const supabase = getSupabaseAdmin()
     const config = await getAutoLearningConfig(supabase)
 
-    const addressHashesForSearch = issues
-      .filter((i: any) => !!i.raw_address)
-      .map((i: any) => Buffer.from(`${i.raw_address}_${i.city || ''}`.toLowerCase().trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '')).toString('base64'))
+    const addressHashesForSearch = issues.map(issue =>
+      Buffer.from(`${issue.raw_address}_${issue.city || ''}`.toLowerCase().trim().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')).toString('base64')
+    )
 
-    const { data: blacklistedItems } = await supabase
-       .from('address_corrections')
-       .select('normalized_address')
-       .in('normalized_address', addressHashesForSearch)
-       .eq('blacklisted', true)
+    const { data: blacklistedItems, error: blacklistError } = await supabase
+      .from('address_corrections')
+      .select('normalized_address')
+      .in('normalized_address', addressHashesForSearch)
+      .eq('blacklisted', true)
 
-    const blacklistedSet = new Set(blacklistedItems?.map(b => b.normalized_address) || []);
+    if (blacklistError) throw blacklistError
 
-    let updatedCount = 0;
-    let autoApprovedCountThisRun = 0;
+    const blacklistedSet = new Set(blacklistedItems?.map(item => item.normalized_address) || [])
+    let updatedCount = 0
+    let autoApprovedCountThisRun = 0
 
     for (const issue of issues) {
-      if (!issue.raw_address) continue;
-
-      const normalized = `${issue.raw_address}_${issue.city || ''}`.toLowerCase().trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      const normalized = `${issue.raw_address}_${issue.city || ''}`.toLowerCase().trim().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
       const addressHash = Buffer.from(normalized).toString('base64')
 
-      const { data: existing } = await supabase
+      const { data: existing, error: existingError } = await supabase
         .from('address_suggestions')
         .select('*')
         .eq('normalized_address', addressHash)
-        .single()
+        .maybeSingle()
+
+      if (existingError) throw existingError
 
       if (existing) {
-        // Se ela já foi aprova ou rejeitada, podemos ignorar novos erros de auditoria pra cá?
-        // Sim, a menos que se queira re-abrir. Manteremos como está.
-        if (existing.status !== 'PENDING') continue;
+        if (existing.status !== 'PENDING') continue
 
-        const ocor = existing.occurrences + 1;
-        
-        // Recalcular avg_distance (média simples entre histórico anterior e o novo)
-        const totalOldDist = existing.avg_distance_km * existing.occurrences;
-        const newAvgDist = Math.round(((totalOldDist + issue.distance_km) / ocor) * 1000) / 1000;
-
-        const st_match = existing.street_match_count + (issue.match_reason === 'MATCH_STREET_ONLY' ? 1 : 0);
-        const nb_mismatch = existing.number_mismatch_count + (issue.match_reason === 'NUMBER_MISMATCH' ? 1 : 0);
-        const st_mismatch = existing.street_mismatch_count + (issue.match_reason === 'STREET_MISMATCH' ? 1 : 0);
-
-        const confidence = calculateConfidence(ocor, newAvgDist, st_mismatch)
-
-        const isBlacklisted = blacklistedSet.has(addressHash);
+        const occurrences = existing.occurrences + 1
+        const totalOldDistance = existing.avg_distance_km * existing.occurrences
+        const newAverageDistance = Math.round(((totalOldDistance + issue.distance_km) / occurrences) * 1000) / 1000
+        const streetMatchCount = existing.street_match_count + (issue.match_reason === 'MATCH_STREET_ONLY' ? 1 : 0)
+        const numberMismatchCount = existing.number_mismatch_count + (issue.match_reason === 'NUMBER_MISMATCH' ? 1 : 0)
+        const streetMismatchCount = existing.street_mismatch_count + (issue.match_reason === 'STREET_MISMATCH' ? 1 : 0)
+        const confidence = calculateConfidence(occurrences, newAverageDistance, streetMismatchCount)
+        const isBlacklisted = blacklistedSet.has(addressHash)
 
         const updatedSuggestion = {
-            id: existing.id,
-            normalized_address: addressHash,
-            status: 'PENDING',
-            occurrences: ocor,
-            avg_distance_km: newAvgDist,
-            confidence_score: confidence,
-            last_google_lat: issue.google_lat,
-            last_google_lng: issue.google_lng,
-            location_type: issue.location_type || 'UNKNOWN'
+          id: existing.id,
+          normalized_address: addressHash,
+          status: 'PENDING',
+          occurrences,
+          avg_distance_km: newAverageDistance,
+          confidence_score: confidence,
+          last_google_lat: issue.google_lat,
+          last_google_lng: issue.google_lng,
+          location_type: issue.location_type || 'UNKNOWN',
         }
 
-        await supabase
+        const { error: updateError } = await supabase
           .from('address_suggestions')
           .update({
-            occurrences: ocor,
-            avg_distance_km: newAvgDist,
-            street_match_count: st_match,
-            number_mismatch_count: nb_mismatch,
-            street_mismatch_count: st_mismatch,
+            occurrences,
+            avg_distance_km: newAverageDistance,
+            street_match_count: streetMatchCount,
+            number_mismatch_count: numberMismatchCount,
+            street_mismatch_count: streetMismatchCount,
             last_google_lat: issue.google_lat,
             last_google_lng: issue.google_lng,
             last_shopee_lat: issue.shopee_lat,
             last_shopee_lng: issue.shopee_lng,
             confidence_score: confidence,
-            updated_at: new Date().toISOString()
+            updated_at: new Date().toISOString(),
           })
           .eq('id', existing.id)
+          .eq('status', 'PENDING')
 
-        if (config.auto_learning_enabled && autoApprovedCountThisRun < 20 && shouldAutoApprove(updatedSuggestion, config, isBlacklisted)) {
-          await autoApproveSuggestion(updatedSuggestion, supabase)
-          autoApprovedCountThisRun++
+        if (updateError) throw updateError
+
+        if (config.auto_learning_enabled &&
+            autoApprovedCountThisRun < 20 &&
+            shouldAutoApprove(updatedSuggestion, config, isBlacklisted)) {
+          const approved = await autoApproveSuggestion(updatedSuggestion, supabase)
+          if (approved) autoApprovedCountThisRun++
         }
 
-        updatedCount++;
+        updatedCount++
       } else {
-        // Create new
-        const st_match = (issue.match_reason === 'MATCH_STREET_ONLY' ? 1 : 0);
-        const nb_mismatch = (issue.match_reason === 'NUMBER_MISMATCH' ? 1 : 0);
-        const st_mismatch = (issue.match_reason === 'STREET_MISMATCH' ? 1 : 0);
-        const confidence = calculateConfidence(1, issue.distance_km, st_mismatch)
-        
-        const isBlacklisted = blacklistedSet.has(addressHash);
+        const streetMatchCount = issue.match_reason === 'MATCH_STREET_ONLY' ? 1 : 0
+        const numberMismatchCount = issue.match_reason === 'NUMBER_MISMATCH' ? 1 : 0
+        const streetMismatchCount = issue.match_reason === 'STREET_MISMATCH' ? 1 : 0
+        const confidence = calculateConfidence(1, issue.distance_km, streetMismatchCount)
+        const isBlacklisted = blacklistedSet.has(addressHash)
 
-        const { data: newSugg } = await supabase
+        const { data: newSuggestion, error: insertError } = await supabase
           .from('address_suggestions')
           .insert({
             normalized_address: addressHash,
             occurrences: 1,
             avg_distance_km: issue.distance_km,
-            street_match_count: st_match,
-            number_mismatch_count: nb_mismatch,
-            street_mismatch_count: st_mismatch,
+            street_match_count: streetMatchCount,
+            number_mismatch_count: numberMismatchCount,
+            street_mismatch_count: streetMismatchCount,
             last_google_lat: issue.google_lat,
             last_google_lng: issue.google_lng,
             last_shopee_lat: issue.shopee_lat,
             last_shopee_lng: issue.shopee_lng,
             confidence_score: confidence,
-            status: 'PENDING'
+            status: 'PENDING',
           })
           .select()
           .single()
 
-        if (newSugg && config.auto_learning_enabled && autoApprovedCountThisRun < 20) {
-          const evalSugg = { ...newSugg, location_type: issue.location_type || 'UNKNOWN' };
-          if (shouldAutoApprove(evalSugg, config, isBlacklisted)) {
-            await autoApproveSuggestion(evalSugg, supabase)
-            autoApprovedCountThisRun++
+        if (insertError) throw insertError
+        if (!newSuggestion) throw new Error('Banco não retornou a sugestão criada')
+
+        if (config.auto_learning_enabled &&
+            autoApprovedCountThisRun < 20) {
+          const evalSuggestion = {
+            ...newSuggestion,
+            location_type: issue.location_type || 'UNKNOWN',
+          }
+          if (shouldAutoApprove(evalSuggestion, config, isBlacklisted)) {
+            const approved = await autoApproveSuggestion(evalSuggestion, supabase)
+            if (approved) autoApprovedCountThisRun++
           }
         }
 
-        updatedCount++;
+        updatedCount++
       }
     }
 
-    return NextResponse.json({ success: true, updatedCount })
-  } catch (err: any) {
+    return NextResponse.json({ success: true, updatedCount, autoApprovedCount: autoApprovedCountThisRun })
+  } catch (err: unknown) {
     console.error('API Audit Suggestions Error:', err)
-    return NextResponse.json({ error: err.message || 'Erro interno' }, { status: 500 })
+    return NextResponse.json({ error: 'Erro ao registrar sugestões de auditoria' }, { status: 500 })
   }
 }
