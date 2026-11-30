@@ -41,7 +41,7 @@ export async function POST(req: Request) {
       const riskValue = isObject ? (metric as { risk?: unknown }).risk : 'OK'
       const risk: Risk = riskValue === undefined ? 'OK' : riskValue as Risk
 
-      if (typeof id !== 'string' || !UUID_RE.test(id) || !(risk in RISK_PRIORITY)) {
+      if (typeof id !== 'string' || !UUID_RE.test(id) || !Object.prototype.hasOwnProperty.call(RISK_PRIORITY, risk)) {
         return NextResponse.json({ ok: false, error: 'Métrica inválida' }, { status: 400 })
       }
 
