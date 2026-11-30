@@ -1,98 +1,93 @@
 import { NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
-import { shouldAutoDisable } from '@/lib/auto-learning'
+import { createClient as createSupabaseClient } from '@supabase/supabase-js'
+import { createClient as createServerClient } from '@/lib/supabase-server'
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+const MAX_METRICS = 100
 
 export async function POST(req: Request) {
   try {
-    const { metrics } = await req.json()
-    // Aceitar metrics antigo ou array the ids pra backward comp
-    if (!metrics || !Array.isArray(metrics) || metrics.length === 0) {
+    // Authenticate the caller using the session cookie. This route is called
+    // by the dashboard, but must not rely on the dashboard itself for auth.
+    const supabase = await createServerClient()
+    const { data: { user }, error: authError } = await supabase.auth.getUser()
+
+    if (authError || !user) {
+      return NextResponse.json({ ok: false, error: 'Não autenticado' }, { status: 401 })
+    }
+
+    let body: unknown
+    try {
+      body = await req.json()
+    } catch {
+      return NextResponse.json({ ok: false, error: 'JSON inválido' }, { status: 400 })
+    }
+
+    const metrics = (body as { metrics?: unknown } | null)?.metrics
+    if (!Array.isArray(metrics) || metrics.length === 0 || metrics.length > MAX_METRICS) {
       return NextResponse.json({ ok: false, error: 'Lista inválida' }, { status: 400 })
     }
 
-    const supabaseAdmin = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!
-    )
+    // The browser is not a trusted source for risk classifications. Accept the
+    // existing { id, risk } shape for compatibility, but only use its ID.
+    const ids: string[] = []
+    for (const metric of metrics) {
+      const id = typeof metric === 'string'
+        ? metric
+        : metric && typeof metric === 'object' && !Array.isArray(metric)
+          ? (metric as { id?: unknown }).id
+          : null
 
-    for (const m of metrics) {
-       const hitId = typeof m === 'string' ? m : m.id;
-       const risk = typeof m === 'object' ? m.risk : 'OK';
+      if (typeof id !== 'string' || !UUID_RE.test(id)) {
+        return NextResponse.json({ ok: false, error: 'Métrica inválida' }, { status: 400 })
+      }
+      ids.push(id)
+    }
 
-       const { data: curr } = await supabaseAdmin
-         .from('address_corrections')
-         .select('usage_count, suspect_count, invalid_count, is_active, success_count, fail_count, blacklisted, last_auto_action')
-         .eq('id', hitId)
-         .single()
-       
-       if (!curr) continue;
-       
-       const usageCount = (curr.usage_count || 0) + 1;
-       const suspectCount = (curr.suspect_count || 0) + (risk === 'SUSPECT' ? 1 : 0);
-       const invalidCount = (curr.invalid_count || 0) + (risk === 'INVALID' ? 1 : 0);
-       
-       // Success / Fail rule
-       const successCount = (curr.success_count || 0) + (risk === 'OK' ? 1 : 0);
-       const failCount = (curr.fail_count || 0) + (risk !== 'OK' ? 1 : 0);
+    // Count each correction at most once per request.
+    const uniqueIds = [...new Set(ids)]
 
-       // Reconstruir prop baseada na nova matriz (reutiliza o dict object no argumento simulado)
-       const correctionObj = {
-         ...curr,
-         fail_count: failCount,
-         suspect_count: suspectCount, 
-         invalid_count: invalidCount
-       };
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+    if (!supabaseUrl || !serviceRoleKey) {
+      console.error('Supabase admin configuration is missing for corrections usage')
+      return NextResponse.json({ ok: false, error: 'Serviço indisponível' }, { status: 503 })
+    }
 
-       const willAutoDisable = shouldAutoDisable(correctionObj);
-       
-       // Se já está blacklisted ou false, apenas logamos as métricas
-       if (!curr.is_active || curr.blacklisted) {
-          await supabaseAdmin.from('address_corrections').update({
-            usage_count: usageCount,
-            suspect_count: suspectCount,
-            invalid_count: invalidCount,
-            success_count: successCount,
-            fail_count: failCount,
-            last_used_at: new Date().toISOString()
-          }).eq('id', hitId)
-          continue;
-       }
+    const supabaseAdmin = createSupabaseClient(supabaseUrl, serviceRoleKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    })
 
-       if (willAutoDisable) {
-          // Se já sofreu uma ação the disable anteriormente na vida (ou já tá marcado manual),
-          // vai pro Blacklist definitivo para nunca re-retomar no auto approve.
-          const becomingBlacklisted = curr.last_auto_action === 'AUTO_DISABLED';
-          
-          await supabaseAdmin.from('address_corrections').update({
-            usage_count: usageCount,
-            suspect_count: suspectCount,
-            invalid_count: invalidCount,
-            success_count: successCount,
-            fail_count: failCount,
-            last_used_at: new Date().toISOString(),
-            is_active: false,
-            auto_disabled: true,
-            auto_disabled_at: new Date().toISOString(),
-            auto_disabled_reason: 'LOW_CONFIDENCE_RUNTIME',
-            blacklisted: becomingBlacklisted,
-            last_auto_action: becomingBlacklisted ? 'BLACKLISTED' : 'AUTO_DISABLED'
-          }).eq('id', hitId)
-       } else {
-          // Atualiza apenas as métricas adaptativas
-          await supabaseAdmin.from('address_corrections').update({
-            usage_count: usageCount,
-            suspect_count: suspectCount,
-            invalid_count: invalidCount,
-            success_count: successCount,
-            fail_count: failCount,
-            last_used_at: new Date().toISOString()
-          }).eq('id', hitId)
-       }
+    for (const id of uniqueIds) {
+      const { data: curr, error: selectError } = await supabaseAdmin
+        .from('address_corrections')
+        .select('usage_count')
+        .eq('id', id)
+        .maybeSingle()
+
+      if (selectError) {
+        console.error('Failed to read correction usage', selectError)
+        return NextResponse.json({ ok: false, error: 'Falha ao registrar uso' }, { status: 500 })
+      }
+      if (!curr) continue
+
+      const { error: updateError } = await supabaseAdmin
+        .from('address_corrections')
+        .update({
+          usage_count: (curr.usage_count || 0) + 1,
+          last_used_at: new Date().toISOString(),
+        })
+        .eq('id', id)
+
+      if (updateError) {
+        console.error('Failed to update correction usage', updateError)
+        return NextResponse.json({ ok: false, error: 'Falha ao registrar uso' }, { status: 500 })
+      }
     }
 
     return NextResponse.json({ ok: true })
-  } catch (err: any) {
+  } catch (err) {
     console.error('Erro geral /corrections/usage', err)
-    return NextResponse.json({ ok: false, error: err.message }, { status: 500 })
+    return NextResponse.json({ ok: false, error: 'Erro interno' }, { status: 500 })
   }
 }
