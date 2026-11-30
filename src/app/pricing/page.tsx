@@ -16,9 +16,9 @@ export default function PricingPage() {
   const [pixData, setPixData] = useState<any>(null)
   const [isModalOpen, setIsModalOpen] = useState(false)
   const router = useRouter()
-  const supabase = createClient()
 
   async function handlePurchase(plan: any) {
+    const supabase = createClient()
     setLoading(plan.id)
     setError(null)
 
