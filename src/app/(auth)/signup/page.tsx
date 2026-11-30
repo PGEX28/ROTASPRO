@@ -18,7 +18,6 @@ export default function SignupPage() {
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
   const router = useRouter()
-  const supabase = createClient()
   const authListenerSet = useRef(false)
 
   // Escuta mudanças de autenticação (detecta retorno do Google OAuth)
@@ -26,6 +25,7 @@ export default function SignupPage() {
     if (authListenerSet.current) return
     authListenerSet.current = true
 
+    const supabase = createClient()
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event: any, session: any) => {
       if (event === 'SIGNED_IN' && session) {
         window.location.href = '/dashboard'
@@ -44,6 +44,7 @@ export default function SignupPage() {
     setLoading(true)
     setError(null)
 
+    const supabase = createClient()
     const { error } = await supabase.auth.signUp({
       email,
       password,
@@ -67,6 +68,7 @@ export default function SignupPage() {
   async function handleGoogleLogin() {
     setGoogleLoading(true)
     const origin = window.location.origin
+    const supabase = createClient()
     await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
@@ -122,6 +124,7 @@ export default function SignupPage() {
                     onSuccess={async (credentialResponse: any) => {
                       setGoogleLoading(true)
                       if (credentialResponse.credential) {
+                        const supabase = createClient()
                         const { error } = await supabase.auth.signInWithIdToken({
                           provider: 'google',
                           token: credentialResponse.credential,
