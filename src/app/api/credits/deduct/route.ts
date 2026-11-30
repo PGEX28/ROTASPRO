@@ -2,7 +2,9 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase-server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
 
-export async function POST() {
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+
+export async function POST(request: Request) {
   try {
     const sessionClient = await createClient()
     const { data: { user }, error: authError } = await sessionClient.auth.getUser()
@@ -11,9 +13,18 @@ export async function POST() {
       return NextResponse.json({ success: false, error: 'Não autenticado.' }, { status: 401 })
     }
 
+    const body = await request.json().catch(() => null) as { requestId?: unknown } | null
+    if (typeof body?.requestId !== 'string' || !UUID_PATTERN.test(body.requestId)) {
+      return NextResponse.json({ success: false, error: 'Identificador de processamento inválido.' }, { status: 400 })
+    }
+
     // The user ID comes only from the verified session, never from request data.
+    // The request ID makes retries safe if the first response is lost.
     const admin = getSupabaseAdmin()
-    const { error } = await admin.rpc('deduct_credit', { user_id_input: user.id })
+    const { error } = await admin.rpc('deduct_credit_once', {
+      user_id_input: user.id,
+      request_id_input: body.requestId,
+    })
 
     if (error) {
       console.error('Credit deduction failed:', error)
