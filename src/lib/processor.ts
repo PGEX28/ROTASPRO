@@ -111,6 +111,7 @@ export interface TransformResult {
   out: OutputRow[]
   unsequencedCount: number
   qualityStats: QualityStats
+  persistentCorrectionIds: string[]
 }
 
 function expandAddress(addr: string): string {
@@ -652,6 +653,7 @@ export async function transformRows(
   }
 
   const enrichedRows: InputRow[] = []
+  const persistentCorrectionIds = new Set<string>()
   const supabase = createClient()
   const { data: activeCorrections } = await supabase
     .from('address_corrections')
@@ -689,6 +691,7 @@ export async function transformRows(
       const persistentCorr = correctionsMap.get(addressHash)
 
       if (persistentCorr) {
+         persistentCorrectionIds.add(persistentCorr.id)
          best = {
            lat: persistentCorr.corrected_lat,
            lng: persistentCorr.corrected_lng,
@@ -973,5 +976,10 @@ export async function transformRows(
     })
   })
 
-  return { out, unsequencedCount: unsequenced.length, qualityStats: stats }
+  return {
+    out,
+    unsequencedCount: unsequenced.length,
+    qualityStats: stats,
+    persistentCorrectionIds: Array.from(persistentCorrectionIds),
+  }
 }
