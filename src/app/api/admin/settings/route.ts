@@ -4,6 +4,9 @@ import { createClient } from '@supabase/supabase-js'
 import { isAdmin } from '@/lib/supabase-server'
 import { logSecurityEvent } from '@/lib/audit'
 
+// This route is authenticated and must not be statically evaluated/cached.
+export const dynamic = 'force-dynamic'
+
 // Esquema de validação para configurações do sistema
 const settingsSchema = z.object({
   auto_learning_enabled: z.boolean().optional(),
