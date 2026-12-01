@@ -34,18 +34,10 @@ export async function POST(request: Request) {
 
     // Persist the attempt before the debit. If the process stops between these
     // operations, the admin audit page can identify a stale pending attempt.
-    const { error: auditInsertError } = await admin
-      .from('credit_processing_audit')
-      .upsert(
-        {
-          user_id: user.id,
-          request_id: body.requestId,
-          status: 'pending',
-          failure_code: null,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: 'user_id,request_id', ignoreDuplicates: true }
-      )
+    const { error: auditInsertError } = await admin.rpc('record_credit_processing_attempt', {
+      p_user_id: user.id,
+      p_request_id: body.requestId,
+    })
 
     if (auditInsertError) {
       console.error('Credit audit could not be persisted:', auditInsertError)
@@ -61,15 +53,12 @@ export async function POST(request: Request) {
       const insufficientCredits = deductionError.message?.includes('Not enough credits')
       const failureCode = insufficientCredits ? 'insufficient_credits' : 'deduction_rpc_error'
 
-      const { error: auditUpdateError } = await admin
-        .from('credit_processing_audit')
-        .update({
-          status: 'failed',
-          failure_code: failureCode,
-          updated_at: new Date().toISOString(),
-        })
-        .eq('user_id', user.id)
-        .eq('request_id', body.requestId)
+      const { error: auditUpdateError } = await admin.rpc('set_credit_processing_audit_status', {
+        p_user_id: user.id,
+        p_request_id: body.requestId,
+        p_status: 'failed',
+        p_failure_code: failureCode,
+      })
 
       if (auditUpdateError) console.error('Could not update failed credit audit:', auditUpdateError)
       console.error('Credit deduction failed:', deductionError)
@@ -82,15 +71,12 @@ export async function POST(request: Request) {
 
     // The idempotency table is authoritative for whether the debit committed.
     // A failed audit update is still detectable by the admin reconciliation.
-    const { error: auditUpdateError } = await admin
-      .from('credit_processing_audit')
-      .update({
-        status: 'deducted',
-        failure_code: null,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('user_id', user.id)
-      .eq('request_id', body.requestId)
+    const { error: auditUpdateError } = await admin.rpc('set_credit_processing_audit_status', {
+      p_user_id: user.id,
+      p_request_id: body.requestId,
+      p_status: 'deducted',
+      p_failure_code: null,
+    })
 
     if (auditUpdateError) console.error('Credit was deducted, but audit status could not be finalized:', auditUpdateError)
 
@@ -104,15 +90,12 @@ export async function POST(request: Request) {
     if (auditUserId && auditRequestId && process.env.SUPABASE_SERVICE_ROLE_KEY) {
       try {
         const admin = getSupabaseAdmin()
-        const { error: auditError } = await admin
-          .from('credit_processing_audit')
-          .update({
-            status: 'failed',
-            failure_code: 'api_unexpected_error',
-            updated_at: new Date().toISOString(),
-          })
-          .eq('user_id', auditUserId)
-          .eq('request_id', auditRequestId)
+        const { error: auditError } = await admin.rpc('set_credit_processing_audit_status', {
+          p_user_id: auditUserId,
+          p_request_id: auditRequestId,
+          p_status: 'failed',
+          p_failure_code: 'api_unexpected_error',
+        })
 
         if (auditError) console.error('Could not record unexpected credit audit failure:', auditError)
       } catch (auditException) {
