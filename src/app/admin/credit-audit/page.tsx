@@ -59,6 +59,7 @@ export default async function CreditAuditPage() {
     let alert = false
 
     if (debitConfirmed) label = 'Débito confirmado'
+    else if (row.failure_code === 'insufficient_credits') label = 'Créditos insuficientes (sem débito)'
     else if (row.status === 'failed') { label = 'Débito não confirmado'; alert = true }
     else if (stalePending) { label = 'Pendente há mais de 5 minutos'; alert = true }
     else if (row.status === 'deducted') { label = 'Inconsistência: débito não localizado'; alert = true }
@@ -71,7 +72,7 @@ export default async function CreditAuditPage() {
   return (
     <main className="min-h-screen bg-[var(--bg,#0b0b0b)] p-4 text-[var(--text,#fff)] md:p-8">
       <div className="mx-auto max-w-6xl">
-        <a href="/admin" className="text-sm text-[var(--text-muted,#aaa)] hover:underline">← Administração</a>
+        <a href="/dashboard" className="text-sm text-[var(--text-muted,#aaa)] hover:underline">← Painel</a>
         <h1 className="mt-4 text-2xl font-bold">Auditoria de créditos</h1>
         <p className="mt-2 text-sm text-[var(--text-muted,#aaa)]">Conferência entre tentativas de processamento e registros idempotentes de débito. Nenhum saldo é ajustado automaticamente.</p>
 
