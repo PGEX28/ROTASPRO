@@ -348,44 +348,8 @@ export default function DashboardPage() {
           console.error("Falha silenciosa ao processar sugestoes:", suggErr);
         }
 
-        // Usage Tracking
-        try {
-          const uniqueUsageLogs = Array.from(
-             transformed
-               .filter((r: any) => r._persistent_hit && r._persistent_id)
-               .reduce((acc: Map<string, string>, r: any) => {
-                  const risk = r._persistent_risk || 'OK';
-                  const exist = acc.get(r._persistent_id);
-                  if (!exist || risk === 'INVALID' || (risk === 'SUSPECT' && exist !== 'INVALID')) {
-                     acc.set(r._persistent_id, risk);
-                  }
-                  return acc;
-               }, new Map<string, string>())
-               .entries()
-           ).map(([id, risk]) => ({ id, risk }));
-
-          if (uniqueUsageLogs.length > 0) {
-            // A API aceita até 100 métricas por requisição.
-            // Dividimos listas maiores em lotes para não limitar o tamanho da planilha.
-            void (async () => {
-              const batchSize = 100;
-              for (let i = 0; i < uniqueUsageLogs.length; i += batchSize) {
-                const metricsBatch = uniqueUsageLogs.slice(i, i + batchSize);
-                const response = await fetch('/api/corrections/usage', {
-                  method: 'POST',
-                  body: JSON.stringify({ metrics: metricsBatch }),
-                  headers: { 'Content-Type': 'application/json' }
-                });
-
-                if (!response.ok) {
-                  throw new Error(`Falha ao registrar lote de uso (HTTP ${response.status})`);
-                }
-              }
-            })().catch(e => console.error("Falha ao registrar uso de correcao", e));
-          }
-        } catch (usageErr) {
-          console.error("Falha silenciosa ao registrar uso:", usageErr);
-        }
+        // Persistent correction telemetry is paused until the server can verify
+        // which corrections were used and derive risk from trusted processing data.
 
         setStep(2, 'done')
         setTimeout(() => { setResult({ paradas: transformed.length, pacotes: totalPacotes, semOrdem: unsequencedCount }); setScreen('success') }, 500)
