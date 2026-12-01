@@ -214,7 +214,7 @@ export default function DashboardPage() {
 
         setStep(0, 'done'); setStep(1, 'active')
         
-        const { out: transformed, unsequencedCount, qualityStats } = await transformRows(rows, (res) => {
+        const { out: transformed, unsequencedCount, qualityStats, persistentCorrectionIds } = await transformRows(rows, (res) => {
           // Progress mapping: 25-65%
           // res is ProcessedRowResult (individual row), passed from inside loop
           setProcessedRows(prev => [res, ...prev].slice(0, 10))
@@ -348,8 +348,23 @@ export default function DashboardPage() {
           console.error("Falha silenciosa ao processar sugestoes:", suggErr);
         }
 
-        // Persistent correction telemetry is paused until the server can verify
-        // which corrections were used and derive risk from trusted processing data.
+        // Record only correction IDs actually selected by the processor. The server
+        // authenticates the user and the database ties this event to the confirmed
+        // credit deduction; client-supplied risk metrics are intentionally excluded.
+        if (persistentCorrectionIds.length > 0) {
+          fetch('/api/corrections/usage', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              requestId: deductionRequestId,
+              correctionIds: persistentCorrectionIds,
+            }),
+          }).then((response) => {
+            if (!response.ok) console.warn('Não foi possível registrar o uso das correções.')
+          }).catch((telemetryError) => {
+            console.warn('Falha ao enviar telemetria de correções:', telemetryError)
+          })
+        }
 
         setStep(2, 'done')
         setTimeout(() => { setResult({ paradas: transformed.length, pacotes: totalPacotes, semOrdem: unsequencedCount }); setScreen('success') }, 500)
