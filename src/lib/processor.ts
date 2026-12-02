@@ -428,10 +428,10 @@ function getSurgicalQuery(address: string, city: string, zip?: string): string {
   if (!address) return ''
   const expanded = expandAddress(address)
   const clean = expanded.replace(/ - .*/, '').trim()
-  const match = clean.match(/(.*)[,\\s]\\s*(\\d+[A-Za-z]?)$/)
+  const match = clean.match(/(.*)[,\s]\s*(\\d+[A-Za-z]?)$/)
   
   // Normalização do CEP para a busca
-  const cleanZip = zip ? `, CEP ${zip.replace(/\\D/g, '')}` : ''
+  const cleanZip = zip ? `, CEP ${zip.replace(/\D/g, '')}` : ''
   const nationalLocation = buildNationalLocation(city)
 
   if (match) {
