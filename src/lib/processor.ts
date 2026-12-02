@@ -419,6 +419,11 @@ function shouldMergeSameCanonicalAddress(a: InputRow, b: InputRow): boolean {
   return false
 }
 
+function buildNationalLocation(city: string): string {
+  const cleanCity = String(city ?? '').trim()
+  return cleanCity ? `${cleanCity}, Brasil` : 'Brasil'
+}
+
 function getSurgicalQuery(address: string, city: string, zip?: string): string {
   if (!address) return ''
   const expanded = expandAddress(address)
@@ -427,13 +432,14 @@ function getSurgicalQuery(address: string, city: string, zip?: string): string {
   
   // Normalização do CEP para a busca
   const cleanZip = zip ? `, CEP ${zip.replace(/\D/g, '')}` : ''
+  const nationalLocation = buildNationalLocation(city)
 
   if (match) {
     const logradouro = match[1].trim()
     const numero = match[2].trim()
-    return `${logradouro}, ${numero}, ${city}, SC, Brasil${cleanZip}`
+    return `${logradouro}, ${numero}, ${nationalLocation}${cleanZip}`
   }
-  return `${clean}, ${city}, SC, Brasil${cleanZip}`
+  return `${clean}, ${nationalLocation}${cleanZip}`
 }
 
 async function fetchCoords(address: string, city?: string, forceRefresh: boolean = false, lat?: number, lng?: number): Promise<{ 
@@ -588,16 +594,16 @@ function isShopeeAuditMatch(
 function buildAddressVariants(surgicalQuery: string, base: string, city: string): string[] {
   const variants = [surgicalQuery]
   const noNumber = base.replace(/,\s*\d+.*$/, '').trim()
-  if (noNumber !== base) variants.push(`${noNumber}, ${city}, SC, Brasil`)
+  if (noNumber !== base) variants.push(`${noNumber}, ${buildNationalLocation(city)}`)
   return variants
 }
 
 function buildShopeeAuditVariants(surgicalQuery: string, base: string, city: string): string[] {
   const v1 = surgicalQuery
   const cleaned = base.trim() 
-  const v2 = `${cleaned}, ${city}`
+  const v2 = `${cleaned}, ${buildNationalLocation(city)}`
   const noNumber = cleaned.replace(/(,\s*\d+|\s+n\s*\d+|\s+\d+).*$/i, '').trim()
-  const v3 = noNumber !== cleaned ? `${noNumber}, ${city}` : ''
+  const v3 = noNumber !== cleaned ? `${noNumber}, ${buildNationalLocation(city)}` : ''
   return Array.from(new Set([v1, v2, v3])).filter(Boolean).slice(0, 3)
 }
 
@@ -673,7 +679,7 @@ export async function transformRows(
       const originalAddr = String(r['Destination Address'] ?? '').trim()
       const originalBairro = String(r['Bairro'] ?? '').trim()
       const originalZip = String(r['Zipcode/Postal code'] ?? '').replace(/\D/g, '')
-      const city = String(r['City'] ?? 'Florianópolis')
+      const city = String(r['City'] ?? '').trim()
       const hintLat = safeParseNumber(r['Latitude'])
       const hintLng = safeParseNumber(r['Longitude'])
 
