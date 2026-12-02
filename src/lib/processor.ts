@@ -696,7 +696,7 @@ export async function transformRows(
       
       const persistentCorr = correctionsMap.get(addressHash)
 
-      if (isValidCoordinate(r['Latitude'], r['Longitude'])) {
+      if (persistentCorr && !isValidCoordinate(r['Latitude'], r['Longitude'])) {
          best = {
            lat: persistentCorr.corrected_lat,
            lng: persistentCorr.corrected_lng,
@@ -717,7 +717,7 @@ export async function transformRows(
             else if (hitDist > 0.2) { updatedRow['_persistent_risk'] = 'SUSPECT'; stats.persistentSuspectCount++ }
             else { updatedRow['_persistent_risk'] = 'OK' }
          }
-      } else if (persistentCorr) {
+      } else if (isValidCoordinate(r['Latitude'], r['Longitude'])) {
         best = {
           lat: hintLat,
           lng: hintLng,
