@@ -26,6 +26,8 @@ const MIDDLE_EXP: Record<string, string> = {
   'Francisco Thomaz dos santos': 'Francisco Thomaz dos Santos',
 }
 
+const USE_GOOGLE_GEOCODING = false
+
 const ADDR_CORR: Record<string, string> = {
   'Nereu Guizone, 890': 'Servidão Osnildo Leôncio Duarte, 890',
   'Servidão Gerônimo Luiz Oliveira, 85': 'Rua Gerônimo Luiz Oliveira, 85',
@@ -694,7 +696,7 @@ export async function transformRows(
       
       const persistentCorr = correctionsMap.get(addressHash)
 
-      if (persistentCorr) {
+      if (isValidCoordinate(r['Latitude'], r['Longitude'])) {
          best = {
            lat: persistentCorr.corrected_lat,
            lng: persistentCorr.corrected_lng,
@@ -715,7 +717,7 @@ export async function transformRows(
             else if (hitDist > 0.2) { updatedRow['_persistent_risk'] = 'SUSPECT'; stats.persistentSuspectCount++ }
             else { updatedRow['_persistent_risk'] = 'OK' }
          }
-      } else if (isValidCoordinate(r['Latitude'], r['Longitude'])) {
+      } else if (persistentCorr) {
         best = {
           lat: hintLat,
           lng: hintLng,
@@ -724,6 +726,7 @@ export async function transformRows(
           location_type: 'SHOPEE_ORIGINAL',
         }
 
+        if (USE_GOOGLE_GEOCODING) {
         stats.shopeeAuditCheckedCount++
         updatedRow['_shopee_audit_checked'] = true
         try {
@@ -805,7 +808,8 @@ export async function transformRows(
           best.source = decision.source
 
         } catch (e) { stats.shopeeAuditNoReferenceCount++ }
-      } else {
+        }
+      } else if (USE_GOOGLE_GEOCODING) {
         const surgicalQuery = getSurgicalQuery(base, city, originalZip)
         const cacheKey = normalizeCacheKey(surgicalQuery)
         const cached = geocodeCache.get(cacheKey)
