@@ -419,7 +419,11 @@ function shouldMergeSameCanonicalAddress(a: InputRow, b: InputRow): boolean {
   return false
 }
 
-function getSurgicalQuery(address: string, city: string, zip?: string): string {
+function getBrazilLocation(city: string, state?: string): string {
+  return [city.trim(), (state || '').trim(), 'Brasil'].filter(Boolean).join(', ')
+}
+
+function getSurgicalQuery(address: string, city: string, zip?: string, state?: string): string {
   if (!address) return ''
   const expanded = expandAddress(address)
   const clean = expanded.replace(/ - .*/, '').trim()
@@ -431,9 +435,9 @@ function getSurgicalQuery(address: string, city: string, zip?: string): string {
   if (match) {
     const logradouro = match[1].trim()
     const numero = match[2].trim()
-    return `${logradouro}, ${numero}, ${city}, SC, Brasil${cleanZip}`
+    return `${logradouro}, ${numero}, ${getBrazilLocation(city, state)}${cleanZip}`
   }
-  return `${clean}, ${city}, SC, Brasil${cleanZip}`
+  return `${clean}, ${getBrazilLocation(city, state)}${cleanZip}`
 }
 
 async function fetchCoords(address: string, city?: string, forceRefresh: boolean = false, lat?: number, lng?: number): Promise<{ 
@@ -585,19 +589,19 @@ function isShopeeAuditMatch(
   }
 }
 
-function buildAddressVariants(surgicalQuery: string, base: string, city: string): string[] {
+function buildAddressVariants(surgicalQuery: string, base: string, city: string, state?: string): string[] {
   const variants = [surgicalQuery]
   const noNumber = base.replace(/,\s*\d+.*$/, '').trim()
-  if (noNumber !== base) variants.push(`${noNumber}, ${city}, SC, Brasil`)
+  if (noNumber !== base) variants.push(`${noNumber}, ${getBrazilLocation(city, state)}`)
   return variants
 }
 
-function buildShopeeAuditVariants(surgicalQuery: string, base: string, city: string): string[] {
+function buildShopeeAuditVariants(surgicalQuery: string, base: string, city: string, state?: string): string[] {
   const v1 = surgicalQuery
   const cleaned = base.trim() 
-  const v2 = `${cleaned}, ${city}`
+  const v2 = `${cleaned}, ${getBrazilLocation(city, state)}`
   const noNumber = cleaned.replace(/(,\s*\d+|\s+n\s*\d+|\s+\d+).*$/i, '').trim()
-  const v3 = noNumber !== cleaned ? `${noNumber}, ${city}` : ''
+  const v3 = noNumber !== cleaned ? `${noNumber}, ${getBrazilLocation(city, state)}` : ''
   return Array.from(new Set([v1, v2, v3])).filter(Boolean).slice(0, 3)
 }
 
@@ -673,7 +677,8 @@ export async function transformRows(
       const originalAddr = String(r['Destination Address'] ?? '').trim()
       const originalBairro = String(r['Bairro'] ?? '').trim()
       const originalZip = String(r['Zipcode/Postal code'] ?? '').replace(/\D/g, '')
-      const city = String(r['City'] ?? 'Florianópolis')
+      const city = String(r['City'] ?? '').trim()
+      const state = String(r['State'] ?? r['Estado'] ?? r['UF'] ?? '').trim()
       const hintLat = safeParseNumber(r['Latitude'])
       const hintLng = safeParseNumber(r['Longitude'])
 
@@ -721,7 +726,7 @@ export async function transformRows(
         stats.shopeeAuditCheckedCount++
         updatedRow['_shopee_audit_checked'] = true
         try {
-          const surgicalQuery = getSurgicalQuery(base, city, originalZip)
+          const surgicalQuery = getSurgicalQuery(base, city, originalZip, state)
           
           // SCANNER DE DICAS: Se for SN, tenta achar número no complemento
           let currentBase = base
@@ -738,10 +743,10 @@ export async function transformRows(
           // Busca cirúrgica usa a base (ou a base com dica se for SN)
           let currentSurgicalQuery = surgicalQuery
           if (isSNCandidate && currentBase !== base) {
-             currentSurgicalQuery = getSurgicalQuery(currentBase, city, originalZip)
+             currentSurgicalQuery = getSurgicalQuery(currentBase, city, originalZip, state)
           }
 
-          const auditVariants = buildShopeeAuditVariants(currentSurgicalQuery, currentBase, city)
+          const auditVariants = buildShopeeAuditVariants(currentSurgicalQuery, currentBase, city, state)
           let auditGeo = null
           let isStrictMatch = false
 
@@ -800,7 +805,7 @@ export async function transformRows(
 
         } catch (e) { stats.shopeeAuditNoReferenceCount++ }
       } else {
-        const surgicalQuery = getSurgicalQuery(base, city, originalZip)
+        const surgicalQuery = getSurgicalQuery(base, city, originalZip, state)
         const cacheKey = normalizeCacheKey(surgicalQuery)
         const cached = geocodeCache.get(cacheKey)
         if (cached) {
@@ -812,7 +817,7 @@ export async function transformRows(
           updatedRow['Bairro'] = cached.neighborhood || updatedRow['Bairro']
           updatedRow['Zipcode/Postal code'] = cached.postal_code || updatedRow['Zipcode/Postal code']
         } else {
-          const variants = buildAddressVariants(surgicalQuery, base, city)
+          const variants = buildAddressVariants(surgicalQuery, base, city, state)
           for (const variant of variants) {
             if (best && best.confidence >= 95) break
             const geo = await fetchCoords(variant, city, false, hintLat, hintLng)
