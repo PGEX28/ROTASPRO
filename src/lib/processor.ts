@@ -26,7 +26,7 @@ const MIDDLE_EXP: Record<string, string> = {
   'Francisco Thomaz dos santos': 'Francisco Thomaz dos Santos',
 }
 
-const USE_GOOGLE_GEOCODING = false
+const USE_GOOGLE_GEOCODING = true
 
 const ADDR_CORR: Record<string, string> = {
   'Nereu Guizone, 890': 'Servidão Osnildo Leôncio Duarte, 890',
