@@ -275,7 +275,7 @@ export default function AdminCreditsContent() {
             </div>
           </section>
 
-          <section className="mt-5 rounded-2xl border border-red-500/20 bg-red-500/[0.035] p-5 sm:mt-6 sm:flex sm:items-center sm:justify-between sm:gap-6 sm:p-6">
+          <section className="mt-10 rounded-3xl border border-red-500/25 bg-gradient-to-br from-red-500/[0.07] to-red-500/[0.025] p-6 shadow-[0_18px_50px_rgba(0,0,0,0.18)] sm:mt-12 sm:flex sm:items-center sm:justify-between sm:gap-8 sm:p-8">
             <div className="flex min-w-0 items-start gap-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-red-500/20 bg-red-500/10 text-red-400">
                 <AlertCircle className="h-5 w-5" />
@@ -298,7 +298,7 @@ export default function AdminCreditsContent() {
             </button>
           </section>
 
-          <section className="mt-6 rounded-2xl border border-border bg-surface/50 p-5 sm:mt-7 sm:p-6">
+          <section className="mt-10 rounded-3xl border border-border bg-surface/70 p-6 shadow-[0_18px_50px_rgba(0,0,0,0.16)] sm:mt-12 sm:p-8">
             <div className="mb-4 flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 text-orange" />
               <h3 className="text-xs font-black uppercase tracking-[0.16em] text-text-muted">Diretrizes administrativas</h3>
@@ -315,7 +315,7 @@ export default function AdminCreditsContent() {
             </div>
           </section>
 
-          <div className="mt-6 flex flex-col gap-2 pb-3 text-[10px] font-bold uppercase tracking-[0.12em] text-text-dim sm:flex-row sm:items-center sm:justify-between sm:tracking-[0.16em]">
+          <div className="mt-10 flex flex-col gap-3 border-t border-border-subtle pt-6 pb-4 text-[10px] font-bold uppercase tracking-[0.12em] text-text-dim sm:flex-row sm:items-center sm:justify-between sm:tracking-[0.16em]">
             <span className="inline-flex items-center gap-2">
               <span className="h-1.5 w-1.5 rounded-full bg-green shadow-[0_0_8px_var(--green)]" />
               Operações protegidas no servidor
