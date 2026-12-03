@@ -118,7 +118,7 @@ export default function AdminCreditsContent() {
       <Navbar />
       <main className="min-h-screen bg-[#0F0D0C] px-4 py-6 font-dm-sans text-[#F5F0ED] sm:px-6 sm:py-9">
         <div className="mx-auto w-full max-w-4xl">
-          <div className="mb-6 flex flex-col gap-5 sm:mb-8 sm:gap-6">
+          <div className="mb-0 flex flex-col gap-5 sm:gap-6">
             <Link
               href="/dashboard"
               className="inline-flex min-h-10 w-fit items-center gap-2 rounded-xl border border-border bg-surface/70 px-3.5 py-2 text-sm font-semibold text-text-muted shadow-sm transition hover:border-orange/30 hover:bg-surface hover:text-text"
@@ -147,7 +147,7 @@ export default function AdminCreditsContent() {
             </div>
           </div>
 
-          <div className="mb-7 rounded-2xl border border-border bg-surface/60 p-2 sm:mb-8 sm:p-2.5">
+          <div className="mt-8 mb-10 rounded-2xl border border-border bg-surface/60 p-2 sm:mt-10 sm:mb-12 sm:p-2.5">
             <AdminNavigation active="credits" />
           </div>
 
