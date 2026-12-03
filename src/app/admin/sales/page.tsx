@@ -100,26 +100,26 @@ export default async function AdminSalesPage({
   return (
     <>
       <Navbar />
-      <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-8 md:px-6">
+      <main className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 py-6 sm:py-8 md:px-6">
         <div>
-          <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-orange">RotasPro • Administração</p>
-          <h1 className="text-3xl font-black tracking-tight text-text md:text-4xl">Central de vendas e pagamentos</h1>
-          <p className="mt-2 text-sm text-text-muted">Consulte compras, clientes, planos, valores registrados e situação dos pagamentos.</p>
+          <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-orange sm:text-xs sm:tracking-[0.2em]">RotasPro • Administração</p>
+          <h1 className="text-2xl font-black leading-tight tracking-tight text-text sm:text-3xl md:text-4xl">Central de vendas e pagamentos</h1>
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-text-muted">Consulte compras, clientes, planos, valores registrados e situação dos pagamentos.</p>
         </div>
         <AdminNavigation active="sales" />
 
-        <section className="rounded-2xl border border-border bg-surface p-5">
-          <form method="GET" action="/admin/sales" className="grid grid-cols-1 gap-3 md:grid-cols-6">
+        <section className="rounded-2xl border border-border bg-surface p-4 sm:p-5">
+          <form method="GET" action="/admin/sales" className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-6">
             <label className="flex flex-col gap-1.5 text-xs font-semibold text-text-muted md:col-span-2">
               E-mail ou ID da compra
               <span className="relative">
                 <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" />
-                <input name="q" defaultValue={q} placeholder="Buscar compra ou cliente" className="w-full rounded-lg border border-border bg-bg2 py-2.5 pl-9 pr-3 text-sm text-text outline-none focus:border-orange" />
+                <input name="q" defaultValue={q} placeholder="Buscar compra ou cliente" className="min-h-11 w-full rounded-lg border border-border bg-bg2 py-2.5 pl-9 pr-3 text-base text-text outline-none focus:border-orange sm:text-sm" />
               </span>
             </label>
             <label className="flex flex-col gap-1.5 text-xs font-semibold text-text-muted">
               Situação
-              <select name="status" defaultValue={status} className="rounded-lg border border-border bg-bg2 px-3 py-2.5 text-sm text-text outline-none focus:border-orange">
+              <select name="status" defaultValue={status} className="min-h-11 w-full rounded-lg border border-border bg-bg2 px-3 py-2.5 text-base text-text outline-none focus:border-orange sm:text-sm">
                 <option value="">Todas</option>
                 <option value="paid">Aprovado</option>
                 <option value="pending">PIX pendente</option>
@@ -140,15 +140,15 @@ export default async function AdminSalesPage({
               Até
               <input type="date" name="to" defaultValue={to} className="rounded-lg border border-border bg-bg2 px-3 py-2.5 text-sm text-text outline-none focus:border-orange" />
             </label>
-            <div className="flex items-end gap-2 md:col-span-6">
-              <button type="submit" className="rounded-lg bg-orange px-5 py-2.5 text-sm font-bold text-white transition hover:bg-orange-light">Aplicar filtros</button>
-              <Link href="/admin/sales" className="rounded-lg border border-border px-5 py-2.5 text-sm font-semibold text-text-muted hover:bg-surface2">Limpar</Link>
+            <div className="flex flex-col gap-2 pt-1 sm:flex-row md:col-span-6">
+              <button type="submit" className="min-h-11 w-full rounded-lg bg-orange px-5 py-2.5 text-sm font-bold text-white transition hover:bg-orange-light sm:w-auto">Aplicar filtros</button>
+              <Link href="/admin/sales" className="min-h-11 w-full rounded-lg border border-border px-5 py-2.5 text-center text-sm font-semibold text-text-muted hover:bg-surface2 sm:w-auto">Limpar</Link>
             </div>
           </form>
         </section>
 
         <section className="overflow-hidden rounded-2xl border border-border bg-surface">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
+          <div className="flex flex-col items-start justify-between gap-3 border-b border-border px-4 py-4 sm:flex-row sm:items-center sm:px-5">
             <div>
               <h2 className="font-extrabold text-text">Compras encontradas</h2>
               <p className="mt-1 text-xs text-text-muted">{(count || 0).toLocaleString('pt-BR')} registro(s) • página {requestedPage} de {totalPages}</p>
@@ -162,7 +162,44 @@ export default async function AdminSalesPage({
               <p className="mt-1 text-sm text-text-muted">Tente remover algum filtro ou alterar o termo pesquisado.</p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="space-y-3 p-4 sm:hidden">
+              {purchases.map((purchase) => {
+                const customer = customerById.get(purchase.user_id)
+                return (
+                  <article key={purchase.id} className="space-y-3 rounded-xl border border-border bg-bg2 p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="break-words font-semibold text-text">{customer?.full_name || 'Cliente'}</p>
+                        <p className="mt-1 break-all text-xs text-text-muted">{customer?.email || 'E-mail indisponível'}</p>
+                      </div>
+                      <span className={purchase.status === 'paid' ? 'shrink-0 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[10px] font-bold text-emerald-400' : purchase.status === 'pending' ? 'shrink-0 rounded-full bg-amber-500/10 px-2.5 py-1 text-[10px] font-bold text-amber-300' : 'shrink-0 rounded-full bg-surface2 px-2.5 py-1 text-[10px] font-bold text-text-muted'}>
+                        {purchase.status === 'paid' ? 'Aprovado' : purchase.status === 'pending' ? 'PIX pendente' : purchase.status}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-x-3 gap-y-3 border-t border-border-subtle pt-3 text-sm">
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-bold uppercase tracking-wide text-text-muted">Plano</p>
+                        <p className="mt-1 break-words text-text">{purchase.plan_name}</p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] font-bold uppercase tracking-wide text-text-muted">Valor registrado</p>
+                        <p className="mt-1 font-bold text-text">{formatBRL(Number(purchase.amount_paid || 0))}</p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] font-bold uppercase tracking-wide text-text-muted">Créditos</p>
+                        <p className="mt-1 text-text">{purchase.credits_added}</p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] font-bold uppercase tracking-wide text-text-muted">Data</p>
+                        <p className="mt-1 text-xs text-text-muted">{formatDateTime(purchase.created_at)}</p>
+                      </div>
+                    </div>
+                    <p className="border-t border-border-subtle pt-2 text-[11px] text-text-dim">Compra: <code>{purchase.id.slice(0, 8)}…</code></p>
+                  </article>
+                )
+              })}
+            </div>
+            <div className="hidden overflow-x-auto sm:block">
               <table className="w-full min-w-[900px] text-left text-sm">
                 <thead className="bg-bg2 text-[10px] uppercase tracking-wider text-text-muted">
                   <tr>
@@ -204,13 +241,13 @@ export default async function AdminSalesPage({
             </div>
           )}
 
-          <div className="flex items-center justify-between border-t border-border px-5 py-4">
+          <div className="flex flex-col items-start gap-3 border-t border-border px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
             <span className="text-xs text-text-muted">Exibindo até {PAGE_SIZE} compras por página</span>
-            <div className="flex items-center gap-2">
+            <div className="flex w-full items-center gap-2 sm:w-auto">
               {requestedPage > 1 ? (
-                <Link href={makeHref(params, requestedPage - 1)} className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-2 text-xs font-semibold text-text hover:bg-surface2"><ChevronLeft size={14} /> Anterior</Link>
+                <Link href={makeHref(params, requestedPage - 1)} className="inline-flex min-h-10 flex-1 items-center justify-center gap-1 rounded-lg border border-border px-3 py-2 text-xs font-semibold text-text hover:bg-surface2 sm:flex-none"><ChevronLeft size={14} /> Anterior</Link>
               ) : (
-                <span className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-2 text-xs text-text-dim"><ChevronLeft size={14} /> Anterior</span>
+                <span className="inline-flex min-h-10 flex-1 items-center justify-center gap-1 rounded-lg border border-border px-3 py-2 text-xs text-text-dim sm:flex-none"><ChevronLeft size={14} /> Anterior</span>
               )}
               {requestedPage < totalPages ? (
                 <Link href={makeHref(params, requestedPage + 1)} className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-2 text-xs font-semibold text-text hover:bg-surface2">Próxima <ChevronRight size={14} /></Link>
