@@ -638,12 +638,12 @@ function classifyDistanceRisk(distanceKm: number): 'OK' | 'SUSPECT' | 'INVALID' 
 }
 
 export async function transformRows(
-  rows: InputRow[], 
+  rows: InputRow[],
   onRowProcessed?: (res: ProcessedRowResult) => void
 ): Promise<TransformResult> {
   const BATCH_SIZE = 10
   let processedCount = 0
-  
+
   const stats: QualityStats = {
     totalRows: rows.length,
     shopeeCount: 0, cacheCount: 0, googleCount: 0, noneCount: 0,
@@ -653,252 +653,73 @@ export async function transformRows(
     shopeeAuditCheckedCount: 0, shopeeAuditOkCount: 0,
     shopeeAuditSuspectCount: 0, shopeeAuditInvalidCount: 0,
     shopeeAuditNoReferenceCount: 0,
-    persistentHitCount: 0, persistentHighCount: 0, 
+    persistentHitCount: 0, persistentHighCount: 0,
     persistentSuspectCount: 0, persistentInvalidCount: 0
   }
 
+  // MODO SHOPEE-ONLY: as coordenadas de entrada são imutáveis.
+  // Google Geocoding, cache e correções persistentes não participam da escolha
+  // nem preenchem coordenadas ausentes enquanto este modo estiver ativo.
   const enrichedRows: InputRow[] = []
-  const supabase = createClient()
-  const { data: activeCorrections } = await supabase
-    .from('address_corrections')
-    .select('id, normalized_address, corrected_lat, corrected_lng, confidence')
-    .eq('is_active', true)
-  
-  const correctionsMap = new Map()
-  if (activeCorrections) {
-    for (const corr of activeCorrections) {
-      correctionsMap.set(corr.normalized_address, corr)
-    }
-  }
 
   for (let i = 0; i < rows.length; i += BATCH_SIZE) {
     const batch = rows.slice(i, i + BATCH_SIZE)
-    const processedBatch = await Promise.all(batch.map(async (r, batchIdx) => {
+    const processedBatch = batch.map((r, batchIdx) => {
       const globalIndex = i + batchIdx
-      const updatedRow = { ...r }
+      const updatedRow: InputRow = { ...r }
       const originalAddr = String(r['Destination Address'] ?? '').trim()
       const originalBairro = String(r['Bairro'] ?? '').trim()
-      const originalZip = String(r['Zipcode/Postal code'] ?? '').replace(/\D/g, '')
-      const city = String(r['City'] ?? '').trim()
-      const hintLat = safeParseNumber(r['Latitude'])
-      const hintLng = safeParseNumber(r['Longitude'])
+      const originalZip = String(r['Zipcode/Postal code'] ?? '').replace(/\\D/g, '')
+      const inputLat = r['Latitude']
+      const inputLng = r['Longitude']
+      const lat = safeParseNumber(inputLat)
+      const lng = safeParseNumber(inputLng)
+      const validShopeeCoords = isValidCoordinate(inputLat, inputLng)
 
-      const [base, origLine2] = splitAddr(originalAddr)
-      updatedRow['Address Line 2'] = origLine2 || ''
-
-      let best: any = null
-      let addressHash = ''
-      try {
-         addressHash = btoa(unescape(encodeURIComponent(base.toLowerCase().trim() + ' | ' + city.toLowerCase().trim())))
-      } catch (e) {}
-      
-      const persistentCorr = correctionsMap.get(addressHash)
-
-      if (persistentCorr) {
-         best = {
-           lat: persistentCorr.corrected_lat,
-           lng: persistentCorr.corrected_lng,
-           confidence: persistentCorr.confidence || 100,
-           source: 'PERSISTENT',
-           location_type: 'ROOFTOP'
-         }
-         updatedRow['_persistent_hit'] = true
-         updatedRow['_persistent_id'] = persistentCorr.id
-         updatedRow['_persistent_confidence'] = persistentCorr.confidence || 100
-         updatedRow['_persistent_source'] = 'ADMIN_DB'
-         stats.persistentHitCount++
-         if (best.confidence >= 90) stats.persistentHighCount++
-         
-         if (isValidCoordinate(r['Latitude'], r['Longitude'])) {
-            const hitDist = getDistance(best.lat, best.lng, hintLat, hintLng)
-            if (hitDist > 1.5) { updatedRow['_persistent_risk'] = 'INVALID'; stats.persistentInvalidCount++ }
-            else if (hitDist > 0.2) { updatedRow['_persistent_risk'] = 'SUSPECT'; stats.persistentSuspectCount++ }
-            else { updatedRow['_persistent_risk'] = 'OK' }
-         }
-      } else if (isValidCoordinate(r['Latitude'], r['Longitude'])) {
-        best = {
-          lat: hintLat,
-          lng: hintLng,
-          confidence: getConfidenceScore(undefined, 'SHOPEE'),
-          source: 'SHOPEE',
-          location_type: 'SHOPEE_ORIGINAL',
-        }
-
-        stats.shopeeAuditCheckedCount++
-        updatedRow['_shopee_audit_checked'] = true
-        try {
-          const surgicalQuery = getSurgicalQuery(base, city, originalZip)
-          
-          // SCANNER DE DICAS: Se for SN, tenta achar número no complemento
-          let currentBase = base
-          const isSNCandidate = base.toUpperCase().includes('SN') || !/\d/.test(base)
-          if (isSNCandidate) {
-            const hintNum = extractHintNumber(origLine2 || '')
-            if (hintNum) {
-              // Constrói um endereço virtual com a dica para forçar o Google a achar o ponto certo
-              currentBase = `${base.replace(/SN/i, '').trim()}, ${hintNum}`
-              console.log(`[GeoHint] SN detectado. Injetando dica do complemento: "${hintNum}" no endereço: "${currentBase}"`)
-            }
-          }
-
-          // Busca cirúrgica usa a base (ou a base com dica se for SN)
-          let currentSurgicalQuery = surgicalQuery
-          if (isSNCandidate && currentBase !== base) {
-             currentSurgicalQuery = getSurgicalQuery(currentBase, city, originalZip)
-          }
-
-          const auditVariants = buildShopeeAuditVariants(currentSurgicalQuery, currentBase, city)
-          let auditGeo = null
-          let isStrictMatch = false
-
-          for (const variant of auditVariants) {
-            const candidate = await fetchCoords(variant, city, false, hintLat, hintLng)
-            if (!candidate) continue
-            
-            const matchResult = isShopeeAuditMatch(
-              currentBase, 
-              candidate.street || '', 
-              extractHouseNumber(currentBase), 
-              extractHouseNumber(candidate.street || candidate.formatted_address || ''),
-              candidate.formatted_address,
-              originalZip,
-              candidate.postal_code
-            )
-            
-            if (matchResult.matched) {
-              auditGeo = candidate
-              isStrictMatch = true
-              break
-            } else if (!auditGeo) {
-              auditGeo = candidate
-            }
-          }
-
-          if (auditGeo) {
-            const dKm = getDistance(hintLat, hintLng, auditGeo.lat, auditGeo.lng)
-            const risk = classifyDistanceRisk(dKm)
-            
-            updatedRow['_shopee_audit_match'] = isStrictMatch
-            updatedRow['_shopee_audit_distance_km'] = Math.round(dKm * 1000) / 1000
-            updatedRow['_shopee_audit_risk'] = risk
-            updatedRow['_shopee_audit_google_lat'] = auditGeo.lat
-            updatedRow['_shopee_audit_google_lng'] = auditGeo.lng
-            updatedRow['_shopee_audit_location_type'] = auditGeo.location_type || 'GOOGLE'
-          }
-
-          const hasHint = !!extractHintNumber(origLine2 || '') || hasTextHint(origLine2 || '')
-
-          const decision = chooseFinalCoordinate(
-            hintLat,
-            hintLng,
-            auditGeo?.lat || null,
-            auditGeo?.lng || null,
-            isStrictMatch,
-            auditGeo?.location_type,
-            hasHint,
-            originalZip,
-            auditGeo?.postal_code
-          )
-
-          best.lat = decision.lat
-          best.lng = decision.lng
-          best.source = decision.source
-
-        } catch (e) { stats.shopeeAuditNoReferenceCount++ }
-      } else {
-        const surgicalQuery = getSurgicalQuery(base, city, originalZip)
-        const cacheKey = normalizeCacheKey(surgicalQuery)
-        const cached = geocodeCache.get(cacheKey)
-        if (cached) {
-          best = pickBestCoordinates(best, {
-            lat: cached.lat, lng: cached.lng,
-            confidence: getConfidenceScore(cached.location_type, 'CACHE'),
-            source: 'CACHE', location_type: cached.location_type,
-          })
-          updatedRow['Bairro'] = cached.neighborhood || updatedRow['Bairro']
-          updatedRow['Zipcode/Postal code'] = cached.postal_code || updatedRow['Zipcode/Postal code']
-        } else {
-          const variants = buildAddressVariants(surgicalQuery, base, city)
-          for (const variant of variants) {
-            if (best && best.confidence >= 95) break
-            const geo = await fetchCoords(variant, city, false, hintLat, hintLng)
-            if (geo && (geo.location_type === 'ROOFTOP' || geo.location_type === 'RANGE_INTERPOLATED')) {
-              if (isAddressMatch(base, geo.street || '')) {
-                let distRisk: any = null
-                if (isValidCoordinate(hintLat, hintLng)) {
-                  const dKm = getDistance(hintLat, hintLng, geo.lat, geo.lng)
-                  distRisk = classifyDistanceRisk(dKm)
-                  updatedRow['_distance_km'] = Math.round(dKm * 1000) / 1000
-                  updatedRow['_distance_risk'] = distRisk
-                  if (distRisk === 'SUSPECT') stats.suspectDistanceCount++
-                  if (distRisk === 'INVALID') stats.invalidDistanceCount++
-                }
-                if (distRisk !== 'INVALID') {
-                  best = pickBestCoordinates(best, {
-                    lat: geo.lat, lng: geo.lng,
-                    confidence: getConfidenceScore(geo.location_type, 'GOOGLE'),
-                    source: 'GOOGLE', location_type: geo.location_type,
-                  })
-                  if (geo.location_type === 'ROOFTOP') stats.rooftopCount++
-                  if (geo.location_type === 'RANGE_INTERPOLATED') stats.interpolatedCount++
-                  geocodeCache.set(cacheKey, { 
-                    ...geo,
-                    location_type: geo.location_type || 'UNKNOWN'
-                  })
-                  updatedRow['Bairro'] = geo.neighborhood || updatedRow['Bairro']
-                  updatedRow['Zipcode/Postal code'] = geo.postal_code || updatedRow['Zipcode/Postal code']
-                  if (geo.street && extractHouseNumber(geo.formatted_address || '')) {
-                    updatedRow['Destination Address'] = `${cleanStreetName(geo.street)}, ${extractHouseNumber(geo.formatted_address || '')}`
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-
-      if (best) {
-        updatedRow['Latitude'] = formatBrazilianCoord(best.lat)
-        updatedRow['Longitude'] = formatBrazilianCoord(best.lng)
-      }
-
-      const source = best?.source || 'NONE'
-      const quality = mapQuality(best?.location_type, best?.source)
+      const source = validShopeeCoords ? 'SHOPEE' : 'NONE'
+      const quality = validShopeeCoords ? 'HIGH' : 'LOW'
       updatedRow['_coordinate_source'] = source
       updatedRow['_quality'] = quality
-      updatedRow['_confidence'] = best?.confidence || 0
+      updatedRow['_confidence'] = validShopeeCoords ? 100 : 0
+      updatedRow['_shopee_coordinates_preserved'] = true
 
-      if (source === 'SHOPEE') stats.shopeeCount++
-      else if (source === 'CACHE') stats.cacheCount++
-      else if (source === 'GOOGLE') stats.googleCount++
-      else stats.noneCount++
-      if (quality === 'HIGH') stats.highCount++
-      else if (quality === 'MEDIUM') stats.mediumCount++
-      else stats.lowCount++
+      if (validShopeeCoords) {
+        stats.shopeeCount++
+        stats.highCount++
+      } else {
+        // Mantém os campos originais (inclusive vazios/inválidos) e sinaliza.
+        // Não inventa coordenadas nem consulta outro provedor.
+        stats.noneCount++
+        stats.lowCount++
+        updatedRow['_coordinate_error'] = 'COORDENADAS_SHOPEE_AUSENTES_OU_INVALIDAS'
+      }
 
       processedCount++
       if (onRowProcessed) {
         onRowProcessed({
           index: globalIndex,
-          status: best?.location_type || (best ? 'APPROXIMATE' : 'ERROR'),
-          original: { address: originalAddr, bairro: originalBairro, zip: originalZip, lat: hintLat, lng: hintLng },
+          status: validShopeeCoords ? 'SHOPEE_ORIGINAL' : 'ERROR',
+          original: { address: originalAddr, bairro: originalBairro, zip: originalZip, lat, lng },
           found: {
-            address: String(updatedRow['Destination Address'] || originalAddr),
-            bairro: String(updatedRow['Bairro'] || originalBairro),
-            zip: String(updatedRow['Zipcode/Postal code'] || originalZip),
-            lat: best?.lat || hintLat, lng: best?.lng || hintLng,
-            precision: best?.location_type || 'NONE'
+            address: originalAddr,
+            bairro: originalBairro,
+            zip: originalZip,
+            lat,
+            lng,
+            precision: validShopeeCoords ? 'SHOPEE_ORIGINAL' : 'NONE'
           },
           changed: {
-            address: updatedRow['Destination Address'] !== originalAddr,
-            bairro: updatedRow['Bairro'] !== originalBairro,
-            zip: updatedRow['Zipcode/Postal code'] !== originalZip,
-            coords: best && (Math.abs(best.lat - hintLat) > 0.0001 || Math.abs(best.lng - hintLng) > 0.0001) || false
-          }
+            address: false,
+            bairro: false,
+            zip: false,
+            coords: false
+          },
+          ...(validShopeeCoords ? {} : { error: 'Coordenadas de Latitude/Longitude ausentes ou inválidas na planilha.' })
         })
       }
+
       return updatedRow
-    }))
+    })
     enrichedRows.push(...processedBatch)
   }
 
