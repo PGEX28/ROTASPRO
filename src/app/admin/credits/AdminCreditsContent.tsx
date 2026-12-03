@@ -151,6 +151,7 @@ export default function AdminCreditsContent() {
             <AdminNavigation active="credits" />
           </div>
 
+          <div className="flex flex-col gap-8 sm:gap-10">
           <section className="relative overflow-visible rounded-3xl border border-border bg-surface shadow-[0_24px_80px_rgba(0,0,0,0.28)]">
             <div className="absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-orange/80 to-transparent" />
 
@@ -275,7 +276,7 @@ export default function AdminCreditsContent() {
             </div>
           </section>
 
-          <section className="mt-10 rounded-3xl border border-red-500/25 bg-gradient-to-br from-red-500/[0.07] to-red-500/[0.025] p-6 shadow-[0_18px_50px_rgba(0,0,0,0.18)] sm:mt-12 sm:flex sm:items-center sm:justify-between sm:gap-8 sm:p-8">
+          <section className="rounded-3xl border border-red-500/25 bg-gradient-to-br from-red-500/[0.07] to-red-500/[0.025] p-6 shadow-[0_18px_50px_rgba(0,0,0,0.18)] sm:flex sm:items-center sm:justify-between sm:gap-8 sm:p-8">
             <div className="flex min-w-0 items-start gap-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-red-500/20 bg-red-500/10 text-red-400">
                 <AlertCircle className="h-5 w-5" />
@@ -298,7 +299,7 @@ export default function AdminCreditsContent() {
             </button>
           </section>
 
-          <section className="mt-10 rounded-3xl border border-border bg-surface/70 p-6 shadow-[0_18px_50px_rgba(0,0,0,0.16)] sm:mt-12 sm:p-8">
+          <section className="rounded-3xl border border-border bg-surface/70 p-6 shadow-[0_18px_50px_rgba(0,0,0,0.16)] sm:p-8">
             <div className="mb-4 flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 text-orange" />
               <h3 className="text-xs font-black uppercase tracking-[0.16em] text-text-muted">Diretrizes administrativas</h3>
@@ -314,6 +315,7 @@ export default function AdminCreditsContent() {
               </div>
             </div>
           </section>
+          </div>
 
           <div className="mt-10 flex flex-col gap-3 border-t border-border-subtle pt-6 pb-4 text-[10px] font-bold uppercase tracking-[0.12em] text-text-dim sm:flex-row sm:items-center sm:justify-between sm:tracking-[0.16em]">
             <span className="inline-flex items-center gap-2">
