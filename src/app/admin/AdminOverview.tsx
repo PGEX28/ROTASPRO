@@ -30,13 +30,13 @@ function MetricCard({ label, value, hint, icon: Icon }: {
   icon: ComponentType<{ size?: number; className?: string }>
 }) {
   return (
-    <section className="rounded-2xl border border-border bg-surface p-5 shadow-sm">
-      <div className="mb-4 flex items-center justify-between">
+    <section className="rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-5">
+      <div className="mb-3 flex items-center justify-between gap-3 sm:mb-4">
         <p className="text-xs font-bold uppercase tracking-wider text-text-muted">{label}</p>
         <span className="rounded-xl bg-orange/10 p-2 text-orange"><Icon size={18} /></span>
       </div>
-      <p className="text-2xl font-black tracking-tight text-text md:text-3xl">{value}</p>
-      <p className="mt-2 text-xs text-text-muted">{hint}</p>
+      <p className="break-words text-[1.65rem] font-black tracking-tight text-text sm:text-2xl md:text-3xl">{value}</p>
+      <p className="mt-2 text-xs leading-relaxed text-text-muted">{hint}</p>
     </section>
   )
 }
@@ -53,7 +53,7 @@ export default function AdminOverview(props: Props) {
 
   return (
     <>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
         <MetricCard label="Faturamento hoje" value={formatBRL(props.todayRevenue)} hint="Compras aprovadas hoje" icon={CircleDollarSign} />
         <MetricCard label="Faturamento do mês" value={formatBRL(props.monthRevenue)} hint="Compras aprovadas no mês atual" icon={TrendingUp} />
         <MetricCard label="Faturamento acumulado" value={formatBRL(props.totalRevenue)} hint="Soma histórica das compras aprovadas" icon={CircleDollarSign} />
@@ -62,17 +62,17 @@ export default function AdminOverview(props: Props) {
         <MetricCard label="PIX pendentes" value={props.pendingCount.toLocaleString('pt-BR')} hint="Compras aguardando confirmação" icon={Clock3} />
       </div>
 
-      <section className="rounded-2xl border border-border bg-surface p-5 md:p-6">
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+      <section className="rounded-2xl border border-border bg-surface p-4 sm:p-5 md:p-6">
+        <div className="mb-5 flex flex-col items-start justify-between gap-3 sm:mb-6 sm:flex-row sm:items-center">
           <div>
-            <h2 className="text-lg font-extrabold text-text">Vendas aprovadas • últimos 14 dias</h2>
+            <h2 className="text-base font-extrabold leading-snug text-text sm:text-lg">Vendas aprovadas • últimos 14 dias</h2>
             <p className="mt-1 text-xs text-text-muted">Valores agrupados pela data de criação da compra, no fuso de Brasília.</p>
           </div>
           <Link href="/admin/sales?status=paid" className="inline-flex items-center gap-2 text-xs font-bold text-orange hover:text-orange-light">
             Ver vendas <ArrowRight size={14} />
           </Link>
         </div>
-        <div className="flex h-52 items-end gap-2 border-b border-border pb-2">
+        <div className="flex h-44 items-end gap-1.5 border-b border-border pb-2 sm:h-52 sm:gap-2">
           {props.chartDays.map((day) => (
             <div key={day.key} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2">
               <div className="flex h-full w-full items-end">
@@ -93,7 +93,7 @@ export default function AdminOverview(props: Props) {
       </section>
 
       <section className="overflow-hidden rounded-2xl border border-border bg-surface">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
+        <div className="flex flex-col items-start justify-between gap-3 border-b border-border px-4 py-4 sm:flex-row sm:items-center sm:px-5">
           <div>
             <h2 className="font-extrabold text-text">Compras recentes</h2>
             <p className="mt-1 text-xs text-text-muted">Últimas movimentações registradas no sistema.</p>
@@ -105,7 +105,7 @@ export default function AdminOverview(props: Props) {
         {props.recent.length === 0 ? (
           <p className="px-5 py-10 text-center text-sm text-text-muted">Ainda não há compras registradas.</p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="hidden overflow-x-auto sm:block">
             <table className="w-full min-w-[650px] text-left text-sm">
               <thead className="bg-bg2 text-[10px] uppercase tracking-wider text-text-muted">
                 <tr>
