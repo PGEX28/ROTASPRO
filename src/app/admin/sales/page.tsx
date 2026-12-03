@@ -162,6 +162,7 @@ export default async function AdminSalesPage({
               <p className="mt-1 text-sm text-text-muted">Tente remover algum filtro ou alterar o termo pesquisado.</p>
             </div>
           ) : (
+            <>
             <div className="space-y-3 p-4 sm:hidden">
               {purchases.map((purchase) => {
                 const customer = customerById.get(purchase.user_id)
@@ -239,6 +240,7 @@ export default async function AdminSalesPage({
                 </tbody>
               </table>
             </div>
+            </>
           )}
 
           <div className="flex flex-col items-start gap-3 border-t border-border px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
