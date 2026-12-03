@@ -59,11 +59,11 @@ export default async function AdminPage() {
   return (
     <>
       <Navbar />
-      <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-8 md:px-6">
+      <main className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 py-6 sm:gap-8 sm:py-8 md:px-6">
         <div>
-          <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-orange">RotasPro • Administração</p>
-          <h1 className="text-3xl font-black tracking-tight text-text md:text-4xl">Visão geral do negócio</h1>
-          <p className="mt-2 text-sm text-text-muted">Acompanhe vendas, faturamento registrado e atividade dos clientes.</p>
+          <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-orange sm:text-xs sm:tracking-[0.2em]">RotasPro • Administração</p>
+          <h1 className="text-2xl font-black leading-tight tracking-tight text-text sm:text-3xl md:text-4xl">Visão geral do negócio</h1>
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-text-muted">Acompanhe vendas, faturamento registrado e atividade dos clientes.</p>
         </div>
         <AdminNavigation active="overview" />
         <AdminOverview
