@@ -127,27 +127,29 @@ export default function AdminCreditsContent() {
               Voltar ao Dashboard
             </Link>
 
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-              <div className="max-w-2xl">
-                <p className="mb-2 flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.22em] text-orange sm:text-xs">
-                  <span className="h-px w-6 bg-orange" />
-                  Painel administrativo
-                </p>
-                <h1 className="text-3xl font-black leading-tight tracking-tight text-white sm:text-4xl">
-                  Gestão de <span className="text-orange">créditos</span>
-                </h1>
-                <p className="mt-2 max-w-xl text-sm leading-relaxed text-text-muted sm:text-base">
-                  Consulte o saldo de um cliente e faça ajustes manuais com registro de auditoria.
-                </p>
-              </div>
-              <div className="inline-flex w-fit items-center gap-2 rounded-full border border-orange/20 bg-orange/5 px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-orange">
-                <ShieldCheck className="h-4 w-4" />
-                Acesso restrito
+            <div className="rounded-3xl border border-border bg-surface/70 p-5 shadow-[0_18px_50px_rgba(0,0,0,0.16)] sm:p-7">
+              <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
+                <div className="max-w-2xl">
+                  <p className="mb-2 flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.22em] text-orange sm:text-xs">
+                    <span className="h-px w-6 bg-orange" />
+                    Painel administrativo
+                  </p>
+                  <h1 className="text-3xl font-black leading-tight tracking-tight text-white sm:text-4xl">
+                    Gestão de <span className="text-orange">créditos</span>
+                  </h1>
+                  <p className="mt-2 max-w-xl text-sm leading-relaxed text-text-muted sm:text-base">
+                    Consulte o saldo de um cliente e faça ajustes manuais com registro de auditoria.
+                  </p>
+                </div>
+                <div className="inline-flex w-fit items-center gap-2 rounded-xl border border-orange/20 bg-orange/5 px-4 py-3 text-[10px] font-bold uppercase tracking-wider text-orange">
+                  <ShieldCheck className="h-4 w-4" />
+                  Acesso restrito
+                </div>
               </div>
             </div>
           </div>
 
-          <div className="mt-8 mb-10 rounded-2xl border border-border bg-surface/60 p-2 sm:mt-10 sm:mb-12 sm:p-2.5">
+          <div className="mt-6 mb-10 sm:mt-8 sm:mb-12">
             <AdminNavigation active="credits" />
           </div>
 
