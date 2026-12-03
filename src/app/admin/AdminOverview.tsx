@@ -105,6 +105,7 @@ export default function AdminOverview(props: Props) {
         {props.recent.length === 0 ? (
           <p className="px-5 py-10 text-center text-sm text-text-muted">Ainda não há compras registradas.</p>
         ) : (
+          <>
           <div className="space-y-3 p-4 sm:hidden">
             {props.recent.map((purchase) => (
               <article key={purchase.id} className="space-y-3 rounded-xl border border-border bg-bg2 p-4">
@@ -159,6 +160,7 @@ export default function AdminOverview(props: Props) {
               </tbody>
             </table>
           </div>
+            </>
         )}
       </section>
 
