@@ -105,6 +105,29 @@ export default function AdminOverview(props: Props) {
         {props.recent.length === 0 ? (
           <p className="px-5 py-10 text-center text-sm text-text-muted">Ainda não há compras registradas.</p>
         ) : (
+          <div className="space-y-3 p-4 sm:hidden">
+            {props.recent.map((purchase) => (
+              <article key={purchase.id} className="space-y-3 rounded-xl border border-border bg-bg2 p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="break-words font-semibold text-text">{purchase.customer?.full_name || 'Cliente'}</p>
+                    <p className="mt-1 break-all text-xs text-text-muted">{purchase.customer?.email || 'E-mail indisponível'}</p>
+                  </div>
+                  <span className={purchase.status === 'paid' ? 'shrink-0 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[10px] font-bold text-emerald-400' : purchase.status === 'pending' ? 'shrink-0 rounded-full bg-amber-500/10 px-2.5 py-1 text-[10px] font-bold text-amber-300' : 'shrink-0 rounded-full bg-surface2 px-2.5 py-1 text-[10px] font-bold text-text-muted'}>
+                    {statusLabel(purchase.status)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-3 border-t border-border-subtle pt-3">
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-bold uppercase tracking-wide text-text-muted">Plano</p>
+                    <p className="mt-1 break-words text-sm text-text">{purchase.plan_name}</p>
+                    <p className="mt-1 text-[11px] text-text-muted">{formatDateTime(purchase.created_at)}</p>
+                  </div>
+                  <p className="shrink-0 text-sm font-bold text-text">{formatBRL(Number(purchase.amount_paid || 0))}</p>
+                </div>
+              </article>
+            ))}
+          </div>
           <div className="hidden overflow-x-auto sm:block">
             <table className="w-full min-w-[650px] text-left text-sm">
               <thead className="bg-bg2 text-[10px] uppercase tracking-wider text-text-muted">
