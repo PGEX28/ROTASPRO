@@ -250,9 +250,9 @@ export default async function AdminSalesPage({
                 <span className="inline-flex min-h-10 flex-1 items-center justify-center gap-1 rounded-lg border border-border px-3 py-2 text-xs text-text-dim sm:flex-none"><ChevronLeft size={14} /> Anterior</span>
               )}
               {requestedPage < totalPages ? (
-                <Link href={makeHref(params, requestedPage + 1)} className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-2 text-xs font-semibold text-text hover:bg-surface2">Próxima <ChevronRight size={14} /></Link>
+                <Link href={makeHref(params, requestedPage + 1)} className="inline-flex min-h-10 flex-1 items-center justify-center gap-1 rounded-lg border border-border px-3 py-2 text-xs font-semibold text-text hover:bg-surface2 sm:flex-none">Próxima <ChevronRight size={14} /></Link>
               ) : (
-                <span className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-2 text-xs text-text-dim">Próxima <ChevronRight size={14} /></span>
+                <span className="inline-flex min-h-10 flex-1 items-center justify-center gap-1 rounded-lg border border-border px-3 py-2 text-xs text-text-dim sm:flex-none">Próxima <ChevronRight size={14} /></span>
               )}
             </div>
           </div>
