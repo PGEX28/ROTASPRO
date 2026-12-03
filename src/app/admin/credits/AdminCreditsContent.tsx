@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
+import Navbar from '@/components/ui/Navbar'
+import AdminNavigation from '@/components/admin/AdminNavigation'
 import { addCreditsManualAction, fetchAllUsersAction, resetCreditsAction } from './actions'
 import { PlusCircle, Search, ShieldCheck, Mail, Loader2, CheckCircle2, AlertCircle, User, Trash2, Coins, ArrowLeft } from 'lucide-react'
 
@@ -112,11 +114,13 @@ export default function AdminCreditsContent() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0F0D0C] text-[#F5F0ED] p-6 font-dm-sans flex items-center justify-center">
-      <div className="max-w-3xl w-full translate-y-[-2%]">
+    <>
+      <Navbar />
+      <main className="min-h-screen bg-[#0F0D0C] px-4 py-6 font-dm-sans text-[#F5F0ED] sm:px-6 sm:py-8">
+      <div className="mx-auto w-full max-w-3xl">
         
         {/* Botão Voltar */}
-        <div className="mb-6 animate-fade-up">
+        <div className="mb-5 animate-fade-up sm:mb-6">
           <Link 
             href="/dashboard" 
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-surface2 border border-border text-text-muted hover:text-white hover:bg-surface transition-all group shadow-sm hover:shadow-md"
@@ -126,27 +130,31 @@ export default function AdminCreditsContent() {
           </Link>
         </div>
 
-        <div className="card-base p-16 shadow-2xl animate-slide-in overflow-visible relative">
-          <div className="flex items-center justify-between mb-12 animate-fade-up">
-            <div className="flex items-center gap-4">
-              <div className="p-4 bg-orange-subtle rounded-2xl border border-border shadow-[0_0_20px_var(--orange-glow)]">
-                <ShieldCheck className="w-10 h-10 text-orange" />
+        <div className="mb-6">
+          <AdminNavigation active="credits" />
+        </div>
+
+        <div className="card-base relative overflow-visible p-5 shadow-2xl animate-slide-in sm:p-8 lg:p-10">
+          <div className="mb-8 flex flex-col items-start gap-5 animate-fade-up sm:mb-10 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+              <div className="shrink-0 rounded-2xl border border-border bg-orange-subtle p-3 shadow-[0_0_20px_var(--orange-glow)] sm:p-4">
+                <ShieldCheck className="h-8 w-8 text-orange sm:h-10 sm:w-10" />
               </div>
               <div>
-                <h1 className="text-4xl font-syne font-extrabold tracking-tight">Portal Admin</h1>
-                <p className="text-text-muted mt-1 text-lg">Gerenciamento de saldo de clientes</p>
+                <h1 className="text-2xl font-syne font-extrabold leading-tight tracking-tight sm:text-3xl">Gerenciamento de créditos</h1>
+                <p className="mt-2 text-sm leading-relaxed text-text-muted sm:text-base">Adicione créditos ou ajuste o saldo de um cliente.</p>
               </div>
             </div>
             
             {/* Display de Saldo Atual */}
             {selectedUserBalance !== null && (
-              <div className="bg-surface2 border border-orange/20 rounded-2xl p-4 flex items-center gap-4 animate-pop-in shadow-xl">
-                <div className="w-12 h-12 rounded-full bg-orange/10 flex items-center justify-center text-orange border border-orange/20">
+              <div className="flex w-full items-center gap-3 rounded-2xl border border-orange/20 bg-surface2 p-3 shadow-xl animate-pop-in sm:w-auto sm:gap-4 sm:p-4">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-orange/20 bg-orange/10 text-orange sm:h-12 sm:w-12">
                   <Coins className="w-6 h-6" />
                 </div>
                 <div>
                   <p className="text-[10px] uppercase tracking-widest text-text-dim font-bold">Saldo Atual</p>
-                  <p className="text-2xl font-syne font-black text-white">
+                  <p className="text-xl font-syne font-black text-white sm:text-2xl">
                     {selectedUserBalance} <span className="text-sm font-medium text-orange">créditos</span>
                   </p>
                 </div>
@@ -154,7 +162,7 @@ export default function AdminCreditsContent() {
             )}
           </div>
 
-          <form onSubmit={handleAddCredits} className="space-y-8 relative z-10">
+          <form onSubmit={handleAddCredits} className="relative z-10 space-y-7 sm:space-y-8">
             <div className="space-y-3 relative">
               <label className="text-sm font-semibold text-text-muted flex items-center gap-2 mb-1">
                 <Mail className="w-4 h-4 text-orange" /> E-mail do Cliente
@@ -163,14 +171,14 @@ export default function AdminCreditsContent() {
                 <input 
                   type="email" 
                   placeholder="cliente@exemplo.com"
-                  className="input-base pr-12 py-5 text-lg"
+                  className="input-base min-h-12 pr-12 py-4 text-base sm:py-5 sm:text-lg"
                   value={email}
                   onChange={handleEmailChange}
                   onFocus={() => email.length > 0 && setShowSuggestions(true)}
                   autoComplete="off"
                   required
                 />
-                <Search className="absolute right-5 top-1/2 -translate-y-1/2 w-6 h-6 text-text-dim group-focus-within:text-orange transition-colors" />
+                <Search className="absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-text-dim transition-colors group-focus-within:text-orange sm:right-5 sm:h-6 sm:w-6" />
               </div>
 
               {/* Sugestões de E-mail (Autocomplete) */}
@@ -184,7 +192,7 @@ export default function AdminCreditsContent() {
                       key={idx}
                       type="button"
                       onClick={() => selectUser(u)}
-                      className="w-full flex items-center justify-between px-6 py-4 hover:bg-orange-subtle text-left transition-all border-b border-border-subtle last:border-0 group/item"
+                      className="flex w-full items-center justify-between gap-3 border-b border-border-subtle px-4 py-4 text-left transition-all hover:bg-orange-subtle last:border-0 group/item sm:px-6"
                     >
                       <div className="flex items-center gap-4">
                         <div className="w-10 h-10 rounded-full bg-surface2 flex items-center justify-center border border-border group-hover/item:border-orange/30 transition-colors">
@@ -212,7 +220,7 @@ export default function AdminCreditsContent() {
               )}
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div className="grid grid-cols-1 gap-5 sm:gap-6 md:grid-cols-2 md:gap-8">
               <div className="space-y-3">
                 <label className="text-sm font-semibold text-text-muted flex items-center gap-2 mb-1">
                   <PlusCircle className="w-4 h-4 text-orange" /> Adicionar Créditos
@@ -220,7 +228,7 @@ export default function AdminCreditsContent() {
                 <input 
                   type="number" 
                   placeholder="Ex: 50"
-                  className="input-base py-5 text-lg"
+                  className="input-base min-h-12 py-4 text-base sm:py-5 sm:text-lg"
                   value={credits}
                   onChange={(e) => setCredits(e.target.value)}
                   min="1"
@@ -231,7 +239,7 @@ export default function AdminCreditsContent() {
               <div className="space-y-3 flex flex-col justify-end">
                 <button 
                   type="submit" 
-                  className="btn-primary py-5 text-lg"
+                  className="btn-primary min-h-12 py-4 text-base sm:py-5 sm:text-lg"
                   disabled={loading || resetLoading}
                 >
                   {loading ? <Loader2 className="w-6 h-6 animate-spin" /> : <PlusCircle className="w-6 h-6" />}
@@ -240,19 +248,19 @@ export default function AdminCreditsContent() {
               </div>
             </div>
 
-            <div className="flex items-center gap-4 pt-4">
+            <div className="flex items-center gap-3 pt-2 sm:gap-4 sm:pt-4">
               <div className="flex-1 h-[1px] bg-border-subtle" />
-              <span className="text-[10px] font-black text-text-dim uppercase tracking-[0.2em]">Ou Auditoria de Saldo</span>
+              <span className="text-center text-[9px] font-black uppercase tracking-[0.14em] text-text-dim sm:text-[10px] sm:tracking-[0.2em]">Ou Auditoria de Saldo</span>
               <div className="flex-1 h-[1px] bg-border-subtle" />
             </div>
 
             {/* Ações de Perigo */}
-            <div className="flex justify-center">
+            <div className="flex justify-stretch sm:justify-center">
               <button
                 type="button"
                 onClick={handleResetCredits}
                 disabled={!email || loading || resetLoading}
-                className="flex items-center gap-3 px-8 py-4 rounded-2xl border border-red-500/20 text-red-500 hover:bg-red-500/10 transition-all font-bold text-sm disabled:opacity-30 disabled:cursor-not-allowed group"
+                className="flex min-h-12 w-full items-center justify-center gap-3 rounded-2xl border border-red-500/20 px-5 py-3 text-center text-sm font-bold text-red-500 transition-all hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-30 group sm:w-auto sm:px-8 sm:py-4"
               >
                 {resetLoading ? (
                   <Loader2 className="w-5 h-5 animate-spin" />
@@ -264,7 +272,7 @@ export default function AdminCreditsContent() {
             </div>
 
             {status && (
-              <div className={`p-5 rounded-2xl flex items-center gap-4 border shadow-lg ${
+              <div className={`flex items-start gap-3 rounded-2xl border p-4 shadow-lg sm:items-center sm:gap-4 sm:p-5 ${
                 status.type === 'success' 
                   ? 'bg-green-glow border-green/30 text-green' 
                   : 'bg-red-500/10 border-red-500/20 text-red-500'
@@ -275,8 +283,8 @@ export default function AdminCreditsContent() {
             )}
           </form>
 
-          <div className="mt-12 pt-10 border-t border-border-subtle">
-            <h3 className="text-xs font-black uppercase tracking-[0.2em] text-text-dim mb-6 flex items-center gap-2">
+          <div className="mt-9 border-t border-border-subtle pt-7 sm:mt-12 sm:pt-10">
+            <h3 className="mb-5 flex items-center gap-2 text-xs font-black uppercase tracking-[0.16em] text-text-dim sm:mb-6 sm:tracking-[0.2em]">
               <div className="w-8 h-[1px] bg-border-subtle" />
               Diretrizes Administrativas
             </h3>
@@ -293,7 +301,7 @@ export default function AdminCreditsContent() {
           </div>
         </div>
 
-        <div className="mt-10 flex justify-between items-center text-[11px] text-text-dim uppercase tracking-[0.15em] font-bold animate-fade-up">
+        <div className="mt-7 flex flex-col items-start gap-3 text-[10px] font-bold uppercase tracking-[0.12em] text-text-dim animate-fade-up sm:mt-10 sm:flex-row sm:items-center sm:justify-between sm:text-[11px] sm:tracking-[0.15em]">
           <div className="flex items-center gap-2">
             <div className="w-1.5 h-1.5 rounded-full bg-green animate-pulse shadow-[0_0_8px_var(--green)]" />
             Backend Protegido (Server-Side)
@@ -301,6 +309,7 @@ export default function AdminCreditsContent() {
           <div className="opacity-60">RotasPro v2.0 • Admin Shield</div>
         </div>
       </div>
-    </div>
+      </main>
+    </>
   )
 }
