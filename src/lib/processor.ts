@@ -668,6 +668,10 @@ export async function transformRows(
       const globalIndex = i + batchIdx
       const updatedRow: InputRow = { ...r }
       const originalAddr = String(r['Destination Address'] ?? '').trim()
+      // Preserva o complemento informado na coluna própria; se ela não existir,
+      // recupera o complemento que vinha após rua e número em Destination Address.
+      const explicitLine2 = String(r['Address Line 2'] ?? '').trim()
+      updatedRow['Address Line 2'] = explicitLine2 || splitAddr(originalAddr)[1] || ''
       const originalBairro = String(r['Bairro'] ?? '').trim()
       const originalZip = String(r['Zipcode/Postal code'] ?? '').replace(/\\D/g, '')
       const inputLat = r['Latitude']
@@ -795,7 +799,9 @@ export async function transformRows(
       'Zipcode/Postal code': String(f['Zipcode/Postal code'] ?? ''),
       'Latitude': (f['Latitude'] as string | number) ?? '0',
       'Longitude': (f['Longitude'] as string | number) ?? '0',
-      'Address Line 2': String(f['Address Line 2'] ?? ''),
+      'Address Line 2': g.rows
+        .map((row) => String(row['Address Line 2'] ?? '').trim())
+        .find(Boolean) ?? '',
       'Pacotes na Parada': allNums,
     })
   })
