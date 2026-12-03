@@ -116,199 +116,213 @@ export default function AdminCreditsContent() {
   return (
     <>
       <Navbar />
-      <main className="min-h-screen bg-[#0F0D0C] px-4 py-6 font-dm-sans text-[#F5F0ED] sm:px-6 sm:py-8">
-      <div className="mx-auto w-full max-w-3xl">
-        
-        {/* Botão Voltar */}
-        <div className="mb-5 animate-fade-up sm:mb-6">
-          <Link 
-            href="/dashboard" 
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-surface2 border border-border text-text-muted hover:text-white hover:bg-surface transition-all group shadow-sm hover:shadow-md"
-          >
-            <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
-            <span className="text-sm font-bold">Voltar ao Dashboard</span>
-          </Link>
-        </div>
+      <main className="min-h-screen bg-[#0F0D0C] px-4 py-6 font-dm-sans text-[#F5F0ED] sm:px-6 sm:py-9">
+        <div className="mx-auto w-full max-w-4xl">
+          <div className="mb-6 flex flex-col gap-5 sm:mb-8 sm:gap-6">
+            <Link
+              href="/dashboard"
+              className="inline-flex min-h-10 w-fit items-center gap-2 rounded-xl border border-border bg-surface/70 px-3.5 py-2 text-sm font-semibold text-text-muted shadow-sm transition hover:border-orange/30 hover:bg-surface hover:text-text"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Voltar ao Dashboard
+            </Link>
 
-        <div className="mb-6">
-          <AdminNavigation active="credits" />
-        </div>
-
-        <div className="card-base relative overflow-visible p-5 shadow-2xl animate-slide-in sm:p-8 lg:p-10">
-          <div className="mb-8 flex flex-col items-start gap-5 animate-fade-up sm:mb-10 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex min-w-0 items-center gap-3 sm:gap-4">
-              <div className="shrink-0 rounded-2xl border border-border bg-orange-subtle p-3 shadow-[0_0_20px_var(--orange-glow)] sm:p-4">
-                <ShieldCheck className="h-8 w-8 text-orange sm:h-10 sm:w-10" />
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+              <div className="max-w-2xl">
+                <p className="mb-2 flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.22em] text-orange sm:text-xs">
+                  <span className="h-px w-6 bg-orange" />
+                  Painel administrativo
+                </p>
+                <h1 className="text-3xl font-black leading-tight tracking-tight text-white sm:text-4xl">
+                  Gestão de <span className="text-orange">créditos</span>
+                </h1>
+                <p className="mt-2 max-w-xl text-sm leading-relaxed text-text-muted sm:text-base">
+                  Consulte o saldo de um cliente e faça ajustes manuais com registro de auditoria.
+                </p>
               </div>
-              <div>
-                <h1 className="text-2xl font-syne font-extrabold leading-tight tracking-tight sm:text-3xl">Gerenciamento de créditos</h1>
-                <p className="mt-2 text-sm leading-relaxed text-text-muted sm:text-base">Adicione créditos ou ajuste o saldo de um cliente.</p>
+              <div className="inline-flex w-fit items-center gap-2 rounded-full border border-orange/20 bg-orange/5 px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-orange">
+                <ShieldCheck className="h-4 w-4" />
+                Acesso restrito
               </div>
             </div>
-            
-            {/* Display de Saldo Atual */}
-            {selectedUserBalance !== null && (
-              <div className="flex w-full items-center gap-3 rounded-2xl border border-orange/20 bg-surface2 p-3 shadow-xl animate-pop-in sm:w-auto sm:gap-4 sm:p-4">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-orange/20 bg-orange/10 text-orange sm:h-12 sm:w-12">
-                  <Coins className="w-6 h-6" />
+          </div>
+
+          <div className="mb-7 rounded-2xl border border-border bg-surface/60 p-2 sm:mb-8 sm:p-2.5">
+            <AdminNavigation active="credits" />
+          </div>
+
+          <section className="relative overflow-visible rounded-3xl border border-border bg-surface shadow-[0_24px_80px_rgba(0,0,0,0.28)]">
+            <div className="absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-orange/80 to-transparent" />
+
+            <div className="border-b border-border-subtle px-5 py-5 sm:px-8 sm:py-7">
+              <div className="flex items-start gap-3 sm:gap-4">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-orange/20 bg-orange/10 text-orange sm:h-12 sm:w-12">
+                  <Coins className="h-5 w-5 sm:h-6 sm:w-6" />
                 </div>
-                <div>
-                  <p className="text-[10px] uppercase tracking-widest text-text-dim font-bold">Saldo Atual</p>
-                  <p className="text-xl font-syne font-black text-white sm:text-2xl">
-                    {selectedUserBalance} <span className="text-sm font-medium text-orange">créditos</span>
+                <div className="min-w-0">
+                  <h2 className="text-lg font-bold text-white sm:text-xl">Adicionar créditos</h2>
+                  <p className="mt-1 text-sm leading-relaxed text-text-muted">
+                    Localize a conta, informe a quantidade e confirme a operação.
                   </p>
                 </div>
               </div>
-            )}
-          </div>
+            </div>
 
-          <form onSubmit={handleAddCredits} className="relative z-10 space-y-7 sm:space-y-8">
-            <div className="space-y-3 relative">
-              <label className="text-sm font-semibold text-text-muted flex items-center gap-2 mb-1">
-                <Mail className="w-4 h-4 text-orange" /> E-mail do Cliente
-              </label>
-              <div className="relative group">
-                <input 
-                  type="email" 
-                  placeholder="cliente@exemplo.com"
-                  className="input-base min-h-12 pr-12 py-4 text-base sm:py-5 sm:text-lg"
-                  value={email}
-                  onChange={handleEmailChange}
-                  onFocus={() => email.length > 0 && setShowSuggestions(true)}
-                  autoComplete="off"
-                  required
-                />
-                <Search className="absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-text-dim transition-colors group-focus-within:text-orange sm:right-5 sm:h-6 sm:w-6" />
-              </div>
-
-              {/* Sugestões de E-mail (Autocomplete) */}
-              {showSuggestions && filteredUsers.length > 0 && (
-                <div 
-                  ref={suggestionsRef}
-                  className="absolute z-50 left-0 right-0 mt-2 bg-surface border border-border rounded-2xl shadow-2xl overflow-hidden animate-fade-up max-h-[300px] overflow-y-auto"
-                >
-                  {filteredUsers.map((u, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => selectUser(u)}
-                      className="flex w-full items-center justify-between gap-3 border-b border-border-subtle px-4 py-4 text-left transition-all hover:bg-orange-subtle last:border-0 group/item sm:px-6"
-                    >
-                      <div className="flex items-center gap-4">
-                        <div className="w-10 h-10 rounded-full bg-surface2 flex items-center justify-center border border-border group-hover/item:border-orange/30 transition-colors">
-                          <User className="w-5 h-5 text-text-muted group-hover/item:text-orange transition-colors" />
-                        </div>
-                        <div className="flex flex-col min-w-0">
-                          {u.full_name && (
-                            <span className="text-sm font-bold text-text truncate">
-                              {u.full_name}
-                            </span>
-                          )}
-                          <span className="text-sm text-text-muted truncate">
-                            {u.email}
-                          </span>
-                        </div>
+            <div className="space-y-6 p-5 sm:space-y-7 sm:p-8">
+              {selectedUserBalance !== null && (
+                <div className="relative overflow-hidden rounded-2xl border border-orange/20 bg-gradient-to-br from-orange/10 via-surface2 to-surface2 p-4 sm:p-5">
+                  <div className="pointer-events-none absolute -right-8 -top-10 h-36 w-36 rounded-full bg-orange/10 blur-3xl" />
+                  <div className="relative flex items-center justify-between gap-4">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange/10 text-orange">
+                        <User className="h-5 w-5" />
                       </div>
-                      <div className="text-right">
-                        <span className="text-[10px] font-black text-orange bg-orange/10 px-2 py-1 rounded-md uppercase">
-                          {u.credits || 0} CR
-                        </span>
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-text-muted">Saldo do cliente selecionado</p>
+                        <p className="mt-1 truncate text-xs text-text-dim">{email}</p>
                       </div>
-                    </button>
-                  ))}
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <p className="text-2xl font-black tabular-nums text-white sm:text-3xl">{selectedUserBalance}</p>
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-orange">créditos</p>
+                    </div>
+                  </div>
                 </div>
               )}
-            </div>
 
-            <div className="grid grid-cols-1 gap-5 sm:gap-6 md:grid-cols-2 md:gap-8">
-              <div className="space-y-3">
-                <label className="text-sm font-semibold text-text-muted flex items-center gap-2 mb-1">
-                  <PlusCircle className="w-4 h-4 text-orange" /> Adicionar Créditos
-                </label>
-                <input 
-                  type="number" 
-                  placeholder="Ex: 50"
-                  className="input-base min-h-12 py-4 text-base sm:py-5 sm:text-lg"
-                  value={credits}
-                  onChange={(e) => setCredits(e.target.value)}
-                  min="1"
-                  required
-                />
-              </div>
+              <form onSubmit={handleAddCredits} className="space-y-6">
+                <div className="relative space-y-2.5" ref={suggestionsRef}>
+                  <label className="flex items-center gap-2 text-sm font-bold text-text">
+                    <Mail className="h-4 w-4 text-orange" />
+                    E-mail do cliente
+                  </label>
+                  <div className="relative">
+                    <input
+                      type="email"
+                      placeholder="cliente@exemplo.com"
+                      className="input-base min-h-12 rounded-xl border-border bg-bg2 py-3.5 pl-4 pr-11 text-base focus:border-orange sm:text-sm"
+                      value={email}
+                      onChange={handleEmailChange}
+                      onFocus={() => email.length > 0 && setShowSuggestions(true)}
+                      autoComplete="off"
+                      required
+                    />
+                    <Search className="pointer-events-none absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-text-dim" />
+                  </div>
 
-              <div className="space-y-3 flex flex-col justify-end">
-                <button 
-                  type="submit" 
-                  className="btn-primary min-h-12 py-4 text-base sm:py-5 sm:text-lg"
-                  disabled={loading || resetLoading}
-                >
-                  {loading ? <Loader2 className="w-6 h-6 animate-spin" /> : <PlusCircle className="w-6 h-6" />}
-                  Confirmar Recarga
-                </button>
-              </div>
-            </div>
+                  {showSuggestions && filteredUsers.length > 0 && (
+                    <div className="absolute left-0 right-0 top-full z-50 mt-2 max-h-72 overflow-y-auto rounded-2xl border border-border bg-surface shadow-2xl">
+                      {filteredUsers.map((u, idx) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => selectUser(u)}
+                          className="flex min-h-16 w-full items-center justify-between gap-3 border-b border-border-subtle px-4 py-3 text-left transition hover:bg-orange-subtle last:border-0"
+                        >
+                          <div className="flex min-w-0 items-center gap-3">
+                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-surface2 text-text-muted">
+                              <User className="h-4 w-4" />
+                            </div>
+                            <div className="flex min-w-0 flex-col">
+                              {u.full_name && <span className="truncate text-sm font-bold text-text">{u.full_name}</span>}
+                              <span className="truncate text-xs text-text-muted">{u.email}</span>
+                            </div>
+                          </div>
+                          <span className="shrink-0 rounded-lg bg-orange/10 px-2.5 py-1.5 text-[10px] font-black text-orange">
+                            {u.credits || 0} CR
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
 
-            <div className="flex items-center gap-3 pt-2 sm:gap-4 sm:pt-4">
-              <div className="flex-1 h-[1px] bg-border-subtle" />
-              <span className="text-center text-[9px] font-black uppercase tracking-[0.14em] text-text-dim sm:text-[10px] sm:tracking-[0.2em]">Ou Auditoria de Saldo</span>
-              <div className="flex-1 h-[1px] bg-border-subtle" />
-            </div>
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] sm:items-end sm:gap-4">
+                  <div className="space-y-2.5">
+                    <label className="flex items-center gap-2 text-sm font-bold text-text">
+                      <PlusCircle className="h-4 w-4 text-orange" />
+                      Quantidade de créditos
+                    </label>
+                    <input
+                      type="number"
+                      placeholder="Ex.: 50"
+                      className="input-base min-h-12 rounded-xl border-border bg-bg2 py-3.5 text-base focus:border-orange sm:text-sm"
+                      value={credits}
+                      onChange={(e) => setCredits(e.target.value)}
+                      min="1"
+                      required
+                    />
+                    <p className="text-xs text-text-dim">Informe um número inteiro maior que zero.</p>
+                  </div>
 
-            {/* Ações de Perigo */}
-            <div className="flex justify-stretch sm:justify-center">
-              <button
-                type="button"
-                onClick={handleResetCredits}
-                disabled={!email || loading || resetLoading}
-                className="flex min-h-12 w-full items-center justify-center gap-3 rounded-2xl border border-red-500/20 px-5 py-3 text-center text-sm font-bold text-red-500 transition-all hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-30 group sm:w-auto sm:px-8 sm:py-4"
-              >
-                {resetLoading ? (
-                  <Loader2 className="w-5 h-5 animate-spin" />
-                ) : (
-                  <Trash2 className="w-5 h-5 group-hover:scale-110 transition-transform" />
+                  <button
+                    type="submit"
+                    className="flex min-h-12 w-full items-center justify-center gap-2.5 rounded-xl bg-orange px-5 py-3.5 text-sm font-extrabold text-white shadow-[0_8px_24px_rgba(255,92,26,0.18)] transition hover:bg-orange-light hover:shadow-[0_10px_30px_rgba(255,92,26,0.25)] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
+                    disabled={loading || resetLoading}
+                  >
+                    {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <PlusCircle className="h-5 w-5" />}
+                    {loading ? 'Processando recarga...' : 'Confirmar recarga'}
+                  </button>
+                </div>
+
+                {status && (
+                  <div className={`flex items-start gap-3 rounded-2xl border p-4 ${status.type === 'success' ? 'border-green/30 bg-green-glow text-green' : 'border-red-500/20 bg-red-500/10 text-red-400'} animate-pop-in`}>
+                    {status.type === 'success' ? <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" /> : <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />}
+                    <p className="text-sm font-semibold leading-relaxed">{status.message}</p>
+                  </div>
                 )}
-                Zerar Saldo deste Usuário
-              </button>
+              </form>
             </div>
+          </section>
 
-            {status && (
-              <div className={`flex items-start gap-3 rounded-2xl border p-4 shadow-lg sm:items-center sm:gap-4 sm:p-5 ${
-                status.type === 'success' 
-                  ? 'bg-green-glow border-green/30 text-green' 
-                  : 'bg-red-500/10 border-red-500/20 text-red-500'
-              } animate-pop-in`}>
-                {status.type === 'success' ? <CheckCircle2 className="w-6 h-6 flex-shrink-0" /> : <AlertCircle className="w-6 h-6 flex-shrink-0" />}
-                <p className="text-sm font-bold">{status.message}</p>
+          <section className="mt-5 rounded-2xl border border-red-500/20 bg-red-500/[0.035] p-5 sm:mt-6 sm:flex sm:items-center sm:justify-between sm:gap-6 sm:p-6">
+            <div className="flex min-w-0 items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-red-500/20 bg-red-500/10 text-red-400">
+                <AlertCircle className="h-5 w-5" />
               </div>
-            )}
-          </form>
+              <div>
+                <h3 className="text-sm font-extrabold text-red-300">Ação de risco: zerar saldo</h3>
+                <p className="mt-1 max-w-xl text-xs leading-relaxed text-text-muted">
+                  Remove todos os créditos da conta informada. Use somente após conferir cuidadosamente o cliente.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleResetCredits}
+              disabled={!email || loading || resetLoading}
+              className="mt-4 flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl border border-red-500/30 px-4 py-3 text-sm font-bold text-red-300 transition hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-30 sm:mt-0 sm:w-auto"
+            >
+              {resetLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+              {resetLoading ? 'Zerando...' : 'Zerar saldo'}
+            </button>
+          </section>
 
-          <div className="mt-9 border-t border-border-subtle pt-7 sm:mt-12 sm:pt-10">
-            <h3 className="mb-5 flex items-center gap-2 text-xs font-black uppercase tracking-[0.16em] text-text-dim sm:mb-6 sm:tracking-[0.2em]">
-              <div className="w-8 h-[1px] bg-border-subtle" />
-              Diretrizes Administrativas
-            </h3>
-            <ul className="space-y-4">
-              <li className="flex gap-4 text-sm text-text-muted leading-relaxed">
-                <div className="w-2 h-2 rounded-full bg-orange mt-1.5 flex-shrink-0 shadow-[0_0_8px_var(--orange)]" />
-                Todas as adições manuais são registradas no log de auditoria com seu ID de admin.
-              </li>
-              <li className="flex gap-4 text-sm text-text-muted leading-relaxed">
-                <div className="w-2 h-2 rounded-full bg-orange mt-1.5 flex-shrink-0 shadow-[0_0_8px_var(--orange)]" />
-                Verifique o e-mail do cliente cuidadosamente antes de confirmar.
-              </li>
-            </ul>
+          <section className="mt-6 rounded-2xl border border-border bg-surface/50 p-5 sm:mt-7 sm:p-6">
+            <div className="mb-4 flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 text-orange" />
+              <h3 className="text-xs font-black uppercase tracking-[0.16em] text-text-muted">Diretrizes administrativas</h3>
+            </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
+              <div className="flex items-start gap-3">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-orange" />
+                <p className="text-xs leading-relaxed text-text-muted">Toda adição manual é registrada no log de auditoria com o ID do administrador.</p>
+              </div>
+              <div className="flex items-start gap-3">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-orange" />
+                <p className="text-xs leading-relaxed text-text-muted">Confira o e-mail do cliente antes de confirmar qualquer alteração de saldo.</p>
+              </div>
+            </div>
+          </section>
+
+          <div className="mt-6 flex flex-col gap-2 pb-3 text-[10px] font-bold uppercase tracking-[0.12em] text-text-dim sm:flex-row sm:items-center sm:justify-between sm:tracking-[0.16em]">
+            <span className="inline-flex items-center gap-2">
+              <span className="h-1.5 w-1.5 rounded-full bg-green shadow-[0_0_8px_var(--green)]" />
+              Operações protegidas no servidor
+            </span>
+            <span className="opacity-60">RotasPro • Administração</span>
           </div>
         </div>
-
-        <div className="mt-7 flex flex-col items-start gap-3 text-[10px] font-bold uppercase tracking-[0.12em] text-text-dim animate-fade-up sm:mt-10 sm:flex-row sm:items-center sm:justify-between sm:text-[11px] sm:tracking-[0.15em]">
-          <div className="flex items-center gap-2">
-            <div className="w-1.5 h-1.5 rounded-full bg-green animate-pulse shadow-[0_0_8px_var(--green)]" />
-            Backend Protegido (Server-Side)
-          </div>
-          <div className="opacity-60">RotasPro v2.0 • Admin Shield</div>
-        </div>
-      </div>
       </main>
     </>
   )
