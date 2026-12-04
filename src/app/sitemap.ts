@@ -12,10 +12,16 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 1,
     },
     {
-      url: `${siteUrl}/pricing`,
+      url: siteUrl + '/pricing',
       lastModified,
       changeFrequency: 'monthly',
       priority: 0.8,
+    },
+    {
+      url: siteUrl + '/guias/planilha-shopee-circuit',
+      lastModified,
+      changeFrequency: 'monthly',
+      priority: 0.7,
     },
   ]
 }
