@@ -87,7 +87,7 @@ export default function Navbar({ credits }: NavProps) {
           {isAdmin && (
             <>
               <div className="nav-divider" />
-              <Link href="/admin/credits" className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-bold text-[var(--orange)] bg-[rgba(240,58,23,0.08)] hover:bg-[rgba(240,58,23,0.15)] transition-all border border-[rgba(240,58,23,0.2)] whitespace-nowrap">
+              <Link href="/admin" className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-bold text-[var(--orange)] bg-[rgba(240,58,23,0.08)] hover:bg-[rgba(240,58,23,0.15)] transition-all border border-[rgba(240,58,23,0.2)] whitespace-nowrap">
                 <ShieldCheck size={16} /> Painel Admin
               </Link>
             </>
@@ -141,7 +141,7 @@ export default function Navbar({ credits }: NavProps) {
           {isAdmin && (
             <>
 
-              <Link href="/admin/credits" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm font-bold text-[var(--orange)] bg-[rgba(240,58,23,0.1)] mb-2">
+              <Link href="/admin" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm font-bold text-[var(--orange)] bg-[rgba(240,58,23,0.1)] mb-2">
                 <ShieldCheck size={15} /> Painel Administrativo
               </Link>
             </>
