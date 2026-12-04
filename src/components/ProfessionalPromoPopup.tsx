@@ -15,7 +15,7 @@ type PixData = {
 const PROMOTION_CODE = 'PROFISSIONAL30'
 const PROMOTION_END = Date.parse('2027-01-01T03:00:00.000Z')
 
-export default function ProfessionalPromoPopup() {
+export default function ProfessionalPromoPopup({ onPaid }: { onPaid?: () => void }) {
   const [isOpen, setIsOpen] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -104,7 +104,7 @@ export default function ProfessionalPromoPopup() {
           </section>
         </div>
       )}
-      <PixModal isOpen={pixOpen} onClose={() => setPixOpen(false)} pixData={pixData} />
+      <PixModal isOpen={pixOpen} onClose={() => setPixOpen(false)} onPaid={onPaid} pixData={pixData} />
     </>
   )
 }
