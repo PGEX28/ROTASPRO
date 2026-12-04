@@ -16,7 +16,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Não autorizado. Faça o login.' }, { status: 401 })
     }
 
-    const { id: planId } = await req.json()
+    const { id: planId, promotionCode } = await req.json()
 
     if (!planId) {
       return NextResponse.json({ error: 'ID do plano não informado.' }, { status: 400 })
@@ -28,13 +28,26 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Plano inválido ou não encontrado.' }, { status: 400 })
     }
 
+    // Promoção limitada ao Plano Profissional e validada exclusivamente no servidor.
+    const promotionEnd = Date.parse('2027-01-01T03:00:00.000Z') // 31/12/2026 às 23:59:59 em São Paulo
+    let finalPrice = plan.price
+    let purchaseDescription = `Plano ${plan.name} - ${plan.credits} créditos`
+
+    if (promotionCode) {
+      if (promotionCode !== 'PROFISSIONAL30' || plan.id !== 'profissional' || Date.now() >= promotionEnd) {
+        return NextResponse.json({ error: 'Esta promoção não está disponível.' }, { status: 400 })
+      }
+      finalPrice = Number((plan.price * 0.7).toFixed(2))
+      purchaseDescription = `Plano ${plan.name} - promoção de 30% - ${plan.credits} créditos`
+    }
+
     // Criar purchase "pending" no banco de dados para atrelar a referência externa do Mercado Pago
     const { data: purchase, error: purchaseError } = await supabase
       .from('purchases')
       .insert({
         user_id: user.id,
         plan_name: plan.name,
-        amount_paid: plan.price,
+        amount_paid: finalPrice,
         credits_added: plan.credits,
         status: 'pending' // Ainda não pago
       })
@@ -64,8 +77,8 @@ export async function POST(req: Request) {
 
     const mpPayment = await payment.create({
       body: {
-        transaction_amount: plan.price,
-        description: `Plano ${plan.name} - ${plan.credits} créditos`,
+        transaction_amount: finalPrice,
+        description: purchaseDescription,
         payment_method_id: 'pix',
         payer: {
           email: user.email || 'comprador@corretorderotas.com.br',
@@ -91,7 +104,7 @@ export async function POST(req: Request) {
       qrCode: transactionData.qr_code || null,
       qrCodeBase64: transactionData.qr_code_base64 || null,
       ticketUrl: transactionData.ticket_url || null,
-      amount: plan.price,
+      amount: finalPrice,
       credits: plan.credits
     })
   } catch (err: any) {
