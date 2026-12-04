@@ -50,6 +50,7 @@ export default function ThankYouClient() {
   const [view, setView] = useState<ViewState>('loading')
   const [confirmation, setConfirmation] = useState<PurchaseConfirmation | null>(null)
   const [errorMessage, setErrorMessage] = useState('')
+  const [pendingMessage, setPendingMessage] = useState('Seu pagamento ainda está sendo processado pelo banco. Esta página verifica automaticamente o status a cada poucos segundos.')
   const [copied, setCopied] = useState(false)
 
   useEffect(() => {
@@ -79,6 +80,7 @@ export default function ThankYouClient() {
         if (!active) return
 
         if (response.status === 202) {
+          setPendingMessage('Seu pagamento ainda está sendo processado pelo banco. Esta página verifica automaticamente o status a cada poucos segundos.')
           setView('pending')
           timeout = setTimeout(checkPayment, 3000)
           return
@@ -87,6 +89,7 @@ export default function ThankYouClient() {
         // O webhook grava o status antes de concluir a atualização do saldo.
         // Nesse intervalo, mantemos o estado de verificação em vez de exibir um saldo antigo.
         if (response.status === 503) {
+          setPendingMessage('Pagamento confirmado. Estamos finalizando a atualização do seu saldo.')
           setView('pending')
           timeout = setTimeout(checkPayment, 2000)
           return
@@ -102,6 +105,7 @@ export default function ThankYouClient() {
           return
         }
 
+        setPendingMessage('Seu pagamento ainda está sendo processado pelo banco. Esta página verifica automaticamente o status a cada poucos segundos.')
         setView('pending')
         timeout = setTimeout(checkPayment, 3000)
       } catch (error) {
@@ -160,10 +164,8 @@ export default function ThankYouClient() {
               <Clock3 size={32} />
             </div>
             <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.22em] text-[#FF6A00]">RotasPro · PIX</p>
-            <h1 className="font-barlow-cond text-3xl font-extrabold text-[var(--text)]">Aguardando confirmação</h1>
-            <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-[var(--text-muted)]">
-              Seu pagamento ainda está sendo processado pelo banco. Esta página verifica automaticamente o status a cada poucos segundos.
-            </p>
+            <h1 className="font-barlow-cond text-3xl font-extrabold text-[var(--text)]">{pendingMessage.startsWith('Pagamento confirmado') ? 'Atualizando seu saldo' : 'Aguardando confirmação'}</h1>
+            <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-[var(--text-muted)]">{pendingMessage}</p>
             <div className="mt-7 inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface2)] px-4 py-2 text-xs font-semibold text-[var(--text-muted)]">
               <LoaderCircle size={14} className="animate-spin text-[#FF6A00]" />
               Não feche esta página enquanto aguarda
