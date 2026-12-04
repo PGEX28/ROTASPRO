@@ -197,7 +197,7 @@ export default function ThankYouClient() {
         {view === 'success' && confirmation && (
           <section className="w-full rounded-[28px] border border-[rgba(34,208,122,0.2)] bg-[var(--surface)] p-6 shadow-[0_24px_90px_rgba(0,0,0,0.38)] sm:p-9" aria-live="polite">
             <div className="flex flex-col items-center text-center">
-              <div className="motion-safe:animate-pop-in mb-5 flex h-20 w-20 items-center justify-center rounded-full border border-[rgba(34,208,122,0.35)] bg-[rgba(34,208,122,0.12)] text-[var(--green)] shadow-[0_0_44px_rgba(34,208,122,0.16)] motion-reduce:animate-none">
+              <div className="animate-pop-in motion-reduce:animate-none mb-5 flex h-20 w-20 items-center justify-center rounded-full border border-[rgba(34,208,122,0.35)] bg-[rgba(34,208,122,0.12)] text-[var(--green)] shadow-[0_0_44px_rgba(34,208,122,0.16)] motion-reduce:animate-none">
                 <CheckCircle2 size={44} strokeWidth={2.2} />
               </div>
               <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.22em] text-[var(--green)]">Pagamento confirmado</p>
