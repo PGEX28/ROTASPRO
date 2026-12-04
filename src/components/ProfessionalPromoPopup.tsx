@@ -62,10 +62,7 @@ export default function ProfessionalPromoPopup() {
           <button type="button" aria-label="Fechar promoção" className="absolute inset-0 bg-black/80 backdrop-blur-sm" onClick={handleClose} />
           <section className="relative w-full max-w-md overflow-visible rounded-3xl border border-[rgba(249,115,22,0.45)] bg-[var(--surface)] shadow-[0_0_90px_rgba(249,115,22,0.22)]">
             <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-1.5 rounded-t-3xl bg-gradient-to-r from-orange-500 via-amber-300 to-orange-500" />
-            <div className="absolute left-1/2 top-0 z-20 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full bg-[var(--surface)] px-3 py-1 text-xs font-extrabold uppercase tracking-[0.14em] text-orange-400">
-              Oferta especial RotasPro
-            </div>
-            <button type="button" onClick={() => setIsOpen(false)} aria-label="Fechar" className="absolute right-4 top-4 rounded-full p-2 text-[var(--text-muted)] hover:bg-[var(--surface2)]">
+            <button type="button" onClick={handleClose} aria-label="Fechar" className="absolute right-3 top-3 z-20 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full p-2 text-[var(--text-muted)] hover:bg-[var(--surface2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-400">
               <X size={19} />
             </button>
             <div className="relative z-10 flex flex-col items-center px-6 pb-7 pt-5 text-center sm:px-8">
