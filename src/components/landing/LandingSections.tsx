@@ -126,7 +126,7 @@ export function LandingSolution() {
               O RotasPro organiza o caos antes da rota começar.
             </h2>
             <p className="text-text-muted text-[1.15rem] leading-relaxed max-w-[650px] mx-auto font-light">
-              Você envia a planilha, o sistema corrige e reorganiza os dados, melhora a estrutura das paradas e devolve tudo pronto para seguir com mais velocidade e clareza.
+              Você envia a planilha, o sistema organiza os dados e melhora a estrutura das informações das paradas, devolvendo um arquivo preparado para seu fluxo no Circuit.
             </p>
           </motion.div>
 
@@ -139,7 +139,7 @@ export function LandingSolution() {
           >
             {[
               { num: '01', title: 'Corrige a base da planilha', text: 'Melhora a estrutura dos dados para deixar a operação mais limpa e legível.' },
-              { num: '02', title: 'Organiza melhor as paradas', text: 'Ajuda a reduzir retrabalho e torna a leitura da rota mais prática no dia a dia.' },
+              { num: '02', title: 'Organiza melhor as paradas', text: 'Organiza os dados das paradas para facilitar a conferência antes de importar o arquivo no Circuit.' },
               { num: '03', title: 'Entrega um arquivo pronto para uso', text: 'Receba a planilha corrigida para usar no seu fluxo com muito mais agilidade.' }
             ].map((item, i) => (
               <motion.div key={i} variants={itemVariants} className="flex flex-col items-center text-center gap-6">
