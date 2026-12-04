@@ -100,7 +100,7 @@ export default async function AdminSalesPage({
   return (
     <>
       <Navbar />
-      <main className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 py-6 sm:py-8 md:px-6">
+      <main className="mx-auto flex w-full max-w-[1440px] self-center flex-col gap-8 px-4 py-6 sm:py-8 md:px-8 xl:px-10">
         <div>
           <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-orange sm:text-xs sm:tracking-[0.2em]">RotasPro • Administração</p>
           <h1 className="text-2xl font-black leading-tight tracking-tight text-text sm:text-3xl md:text-4xl">Central de vendas e pagamentos</h1>
