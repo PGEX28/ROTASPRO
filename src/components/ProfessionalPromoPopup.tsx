@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { X, Zap, Gift, ShieldCheck, Clock } from 'lucide-react'
+import { X, Zap, ShieldCheck, Clock } from 'lucide-react'
 import PixModal from '@/components/PixModal'
 
 type PixData = {
@@ -25,6 +25,10 @@ export default function ProfessionalPromoPopup() {
   useEffect(() => {
     if (Date.now() < PROMOTION_END) setIsOpen(true)
   }, [])
+
+  function handleClose() {
+    setIsOpen(false)
+  }
 
   async function handlePurchase() {
     setLoading(true)
@@ -55,16 +59,19 @@ export default function ProfessionalPromoPopup() {
     <>
       {isOpen && (
         <div className="fixed inset-0 z-[180] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="professional-promo-title">
-          <button type="button" aria-label="Fechar promoção" className="absolute inset-0 bg-black/80 backdrop-blur-sm" onClick={() => setIsOpen(false)} />
+          <button type="button" aria-label="Fechar promoção" className="absolute inset-0 bg-black/80 backdrop-blur-sm" onClick={handleClose} />
           <section className="relative w-full max-w-md overflow-visible rounded-3xl border border-[rgba(249,115,22,0.45)] bg-[var(--surface)] shadow-[0_0_90px_rgba(249,115,22,0.22)]">
-            <div className="absolute inset-x-0 top-0 h-1.5 rounded-t-3xl bg-gradient-to-r from-orange-500 via-amber-300 to-orange-500" />
+            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-1.5 rounded-t-3xl bg-gradient-to-r from-orange-500 via-amber-300 to-orange-500" />
             <div className="absolute left-1/2 top-0 z-20 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full bg-[var(--surface)] px-3 py-1 text-xs font-extrabold uppercase tracking-[0.14em] text-orange-400">
               Oferta especial RotasPro
             </div>
             <button type="button" onClick={() => setIsOpen(false)} aria-label="Fechar" className="absolute right-4 top-4 rounded-full p-2 text-[var(--text-muted)] hover:bg-[var(--surface2)]">
               <X size={19} />
             </button>
-            <div className="relative z-10 flex flex-col items-center px-6 pb-7 pt-8 text-center sm:px-8 sm:pt-8">
+            <div className="relative z-10 flex flex-col items-center px-6 pb-7 pt-5 text-center sm:px-8">
+              <div className="mb-5 rounded-full bg-[var(--surface)] px-3 py-1 text-xs font-extrabold uppercase tracking-[0.14em] text-orange-400">
+                Oferta especial RotasPro
+              </div>
               <div className="mb-2 flex h-14 w-14 items-center justify-center rounded-2xl bg-orange-500/15 text-orange-400">
                 <Zap size={28} fill="currentColor" />
               </div>
