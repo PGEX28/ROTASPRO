@@ -27,13 +27,15 @@ const siteUrl = 'https://corretor-de-rotas-pro.vercel.app'
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: 'RotasPro | Organize planilhas e rotas da Shopee',
+  title: 'RotasPro | Prepare planilhas Shopee para o Circuit',
   description:
-    'Organize e prepare planilhas de entregas da Shopee para seu fluxo de trabalho com o Circuit. Corrija a estrutura dos endereços e reduza o retrabalho.',
+    'Organize os dados e endereços da planilha de entregas Shopee e prepare o arquivo para seu fluxo de trabalho com o Circuit. Reduza ajustes manuais antes de sair para a rua.',
   applicationName: 'RotasPro',
   keywords: [
     'planilha Shopee',
-    'organizar rota Shopee',
+    'preparar planilha Shopee para Circuit',
+    'planilha SPX Shopee',
+    'organizar endereços Shopee',
     'rotas de entrega',
     'entregadores Shopee',
     'corrigir endereços Shopee',
@@ -48,9 +50,9 @@ export const metadata: Metadata = {
     locale: 'pt_BR',
     url: siteUrl,
     siteName: 'RotasPro',
-    title: 'RotasPro | Organize planilhas e rotas da Shopee',
+    title: 'RotasPro | Prepare planilhas Shopee para o Circuit',
     description:
-      'Prepare sua planilha de entregas da Shopee para usar no Circuit com endereços mais organizados e menos retrabalho.',
+      'Prepare sua planilha de entregas Shopee para usar no Circuit. Organize os endereços e reduza o retrabalho manual.',
   },
   twitter: {
     card: 'summary',
