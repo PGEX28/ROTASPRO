@@ -406,14 +406,17 @@ export default function DashboardPage() {
       <main className="flex-1 flex items-start md:items-center justify-center px-4 py-6 md:py-10 w-full">
         <div className="w-full max-w-2xl flex flex-col gap-6">
 
-          <div className="text-center animate-fade-up">
+          <div className="flex flex-col items-center text-center animate-fade-up">
             <div className="inline-flex items-center gap-2 bg-[rgba(240,58,23,0.1)] border border-[rgba(240,58,23,0.25)] rounded-full px-4 py-1.5 text-[11px] font-semibold text-[var(--orange-light)] uppercase tracking-widest mb-4">
               <Zap size={11} fill="currentColor" /> Processador de Planilhas
             </div>
             <h1 className="font-syne font-extrabold text-2xl md:text-3xl lg:text-4xl text-[var(--text)] tracking-tight leading-tight mb-3">
               Processe suas <span className="text-[var(--orange)]">rotas</span><br className="hidden md:block" /> com precisão
             </h1>
-            <p className="block w-full max-w-sm mx-auto text-center text-[var(--text-muted)] text-xs md:text-sm leading-relaxed">
+            <p
+              className="block w-full max-w-sm text-center text-[var(--text-muted)] text-xs md:text-sm leading-relaxed"
+              style={{ textAlign: 'center', alignSelf: 'center', marginInline: 'auto' }}
+            >
               Envie sua planilha Shopee e receba as rotas organizadas em segundos.
             </p>
           </div>
