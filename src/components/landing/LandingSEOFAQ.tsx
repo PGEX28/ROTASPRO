@@ -1,38 +1,33 @@
+import Link from 'next/link'
+
 const faqs = [
   {
     question: 'O que é o RotasPro?',
-    answer:
-      'O RotasPro é uma plataforma web que prepara planilhas de entregas da Shopee, organizando a estrutura dos dados e dos endereços para facilitar o trabalho antes de iniciar a rota.',
+    answer: 'O RotasPro é uma plataforma web que prepara planilhas de entregas da Shopee, organizando a estrutura dos dados e dos endereços para facilitar o trabalho antes de iniciar a rota.',
   },
   {
     question: 'O RotasPro funciona com planilhas da Shopee?',
-    answer:
-      'Sim. O fluxo foi desenvolvido para trabalhar com planilhas de pedidos e entregas da Shopee. Envie o arquivo compatível pela plataforma para iniciar o processamento.',
+    answer: 'Sim. O fluxo foi desenvolvido para trabalhar com planilhas de pedidos e entregas da Shopee. Envie o arquivo compatível pela plataforma para iniciar o processamento.',
   },
   {
     question: 'O RotasPro substitui o Circuit?',
-    answer:
-      'Não. O RotasPro prepara a planilha para o fluxo de trabalho com o Circuit. O aplicativo de navegação e execução das entregas continua sendo utilizado separadamente.',
+    answer: 'Não. O RotasPro prepara a planilha para o fluxo de trabalho com o Circuit. O aplicativo de navegação e execução das entregas continua sendo utilizado separadamente.',
   },
   {
     question: 'O sistema altera as coordenadas da planilha?',
-    answer:
-      'Não. As coordenadas fornecidas pela planilha Shopee são preservadas. Quando estão ausentes ou inválidas, o RotasPro sinaliza a pendência em vez de inventar ou substituir coordenadas.',
+    answer: 'Não. As coordenadas fornecidas pela planilha Shopee são preservadas. Quando estão ausentes ou inválidas, o RotasPro sinaliza a pendência em vez de inventar ou substituir coordenadas.',
   },
   {
     question: 'Como funcionam os créditos?',
-    answer:
-      'Cada processamento completo utiliza 1 crédito. Os créditos são pré-pagos, não exigem assinatura recorrente e não expiram. Você escolhe o pacote conforme a frequência de uso.',
+    answer: 'Cada processamento completo utiliza 1 crédito. Os créditos são pré-pagos, não exigem assinatura recorrente e não expiram. Você escolhe o pacote conforme a frequência de uso.',
   },
   {
     question: 'Como faço o pagamento?',
-    answer:
-      'A compra é iniciada por PIX no checkout integrado ao Mercado Pago. Os créditos são liberados após a confirmação do pagamento.',
+    answer: 'A compra é iniciada por PIX no checkout integrado ao Mercado Pago. Os créditos são liberados após a confirmação do pagamento.',
   },
   {
     question: 'Posso usar o RotasPro pelo celular?',
-    answer:
-      'Sim. O RotasPro é uma plataforma web e pode ser acessado pelo navegador do celular ou do computador.',
+    answer: 'Sim. O RotasPro é uma plataforma web e pode ser acessado pelo navegador do celular ou do computador.',
   },
 ]
 
@@ -49,7 +44,6 @@ export function LandingSEOFAQ() {
             Entenda como o RotasPro funciona antes de começar.
           </p>
         </header>
-
         <div className="space-y-3">
           {faqs.map((faq) => (
             <details key={faq.question} className="group rounded-xl border border-border/70 bg-bg3/30 px-6 py-5">
@@ -62,6 +56,9 @@ export function LandingSEOFAQ() {
             </details>
           ))}
         </div>
+        <p className="mt-8 text-center text-sm text-text-muted">
+          Quer ver o passo a passo? <Link href="/guias/planilha-shopee-circuit" className="font-semibold text-orange hover:underline">Leia o guia para preparar sua planilha Shopee para o Circuit</Link>.
+        </p>
       </div>
     </section>
   )
