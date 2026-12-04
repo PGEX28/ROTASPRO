@@ -61,8 +61,8 @@ export default function ProfessionalPromoPopup() {
             <button type="button" onClick={() => setIsOpen(false)} aria-label="Fechar" className="absolute right-4 top-4 rounded-full p-2 text-[var(--text-muted)] hover:bg-[var(--surface2)]">
               <X size={19} />
             </button>
-            <div className="flex flex-col items-center px-6 pb-7 pt-8 text-center sm:px-8">
-              <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-orange-500/30 bg-orange-500/10 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-orange-400">
+            <div className="relative z-10 flex flex-col items-center px-6 pb-7 pt-10 text-center sm:px-8 sm:pt-11">
+              <div className="mb-4 mt-1 inline-flex items-center gap-2 rounded-full border border-orange-500/40 bg-orange-500/10 px-4 py-2 text-xs font-extrabold uppercase tracking-[0.14em] text-orange-400 shadow-sm">
                 <Gift size={13} /> Oferta especial RotasPro
               </div>
               <div className="mb-2 flex h-14 w-14 items-center justify-center rounded-2xl bg-orange-500/15 text-orange-400">
