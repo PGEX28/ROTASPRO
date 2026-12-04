@@ -170,7 +170,7 @@ export function LandingSteps() {
     { 
       num: 2, 
       title: 'O RotasPro processa', 
-      text: 'A plataforma corrige a estrutura dos dados e melhora a distribuição das paradas automaticamente.',
+      text: 'A plataforma organiza a estrutura dos dados e dos endereços para facilitar a conferência antes da importação.',
       img: '/step_2_processing_addresses_1776654164004.png'
     },
     { 
