@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import Navbar from '@/components/ui/Navbar'
 import InstallBanner from '@/components/ui/InstallBanner'
+import ProfessionalPromoPopup from '@/components/ProfessionalPromoPopup'
 import { transformRows, type OutputRow, type ProcessedRowResult, type QualityStats } from '@/lib/processor'
 
 type Screen = 'upload' | 'processing' | 'success'
@@ -626,6 +627,7 @@ export default function DashboardPage() {
         </div>
       </main>
 
+      {userId && <ProfessionalPromoPopup />}
       <InstallBanner />
     </div>
   )
