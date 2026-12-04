@@ -413,7 +413,7 @@ export default function DashboardPage() {
             <h1 className="font-syne font-extrabold text-2xl md:text-3xl lg:text-4xl text-[var(--text)] tracking-tight leading-tight mb-3">
               Processe suas <span className="text-[var(--orange)]">rotas</span><br className="hidden md:block" /> com precisão
             </h1>
-            <p className="text-[var(--text-muted)] text-xs md:text-sm leading-relaxed max-w-sm mx-auto">
+            <p className="block w-full max-w-sm mx-auto text-center text-[var(--text-muted)] text-xs md:text-sm leading-relaxed">
               Envie sua planilha Shopee e receba as rotas organizadas em segundos.
             </p>
           </div>
