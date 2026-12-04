@@ -56,9 +56,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary',
-    title: 'RotasPro | Organize planilhas e rotas da Shopee',
+    title: 'RotasPro | Prepare planilhas Shopee para o Circuit',
     description:
-      'Prepare sua planilha de entregas da Shopee para usar no Circuit com endereços mais organizados e menos retrabalho.',
+      'Prepare sua planilha de entregas Shopee para usar no Circuit. Organize os endereços e reduza o retrabalho manual.',
   },
   robots: {
     index: true,
