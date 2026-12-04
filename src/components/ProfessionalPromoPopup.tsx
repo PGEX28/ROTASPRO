@@ -66,7 +66,7 @@ export default function ProfessionalPromoPopup({ onPaid }: { onPaid?: () => void
               <X size={19} />
             </button>
             <div className="relative z-0 flex max-h-[90vh] flex-col items-center gap-3 overflow-y-auto px-6 py-6 text-center">
-              <div className="mt-4 mb-1 rounded-full bg-[var(--surface)] px-3 py-1.5 text-sm font-extrabold uppercase tracking-[0.14em] text-orange-400 sm:text-base">
+              <div className="mt-4 mb-1 rounded-full bg-[var(--surface)] px-3 py-1.5 text-2xl font-extrabold uppercase tracking-[0.14em] text-orange-400 sm:text-3xl">
                 Oferta especial RotasPro
               </div>
               <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-orange-500/15 text-orange-400">
