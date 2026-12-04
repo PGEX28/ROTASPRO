@@ -9,14 +9,14 @@ export async function GET(req: Request) {
     const orderId = searchParams.get('orderId')
 
     if (!orderId) {
-      return NextResponse.json({ error: 'Pedido não informado.' }, { status: 400 })
+      return NextResponse.json({ error: 'Pedido não informado.' }, { status: 400, headers: { 'Cache-Control': 'no-store' } })
     }
 
     const supabase = await createClient()
     const { data: { user }, error: authError } = await supabase.auth.getUser()
 
     if (authError || !user) {
-      return NextResponse.json({ error: 'Faça login para consultar este pedido.' }, { status: 401 })
+      return NextResponse.json({ error: 'Faça login para consultar este pedido.' }, { status: 401, headers: { 'Cache-Control': 'no-store' } })
     }
 
     const { data: purchase, error: purchaseError } = await supabase
@@ -28,11 +28,11 @@ export async function GET(req: Request) {
 
     if (purchaseError) {
       console.error('Erro ao consultar pedido para confirmação:', purchaseError)
-      return NextResponse.json({ error: 'Não foi possível consultar o pedido.' }, { status: 500 })
+      return NextResponse.json({ error: 'Não foi possível consultar o pedido.' }, { status: 500, headers: { 'Cache-Control': 'no-store' } })
     }
 
     if (!purchase) {
-      return NextResponse.json({ error: 'Pedido não encontrado para esta conta.' }, { status: 404 })
+      return NextResponse.json({ error: 'Pedido não encontrado para esta conta.' }, { status: 404, headers: { 'Cache-Control': 'no-store' } })
     }
 
     // A página só recebe dados de compra e saldo depois da confirmação persistida pelo webhook.
@@ -70,10 +70,10 @@ export async function GET(req: Request) {
         },
         currentCredits: profile.credits,
       },
-      { headers: { 'Cache-Control': 'no-store' } }
+      { headers: { 'Cache-Control': 'no-store, max-age=0' } }
     )
   } catch (error) {
     console.error('Erro ao confirmar pedido:', error)
-    return NextResponse.json({ error: 'Erro interno ao consultar o pedido.' }, { status: 500 })
+    return NextResponse.json({ error: 'Erro interno ao consultar o pedido.' }, { status: 500, headers: { 'Cache-Control': 'no-store' } })
   }
 }
