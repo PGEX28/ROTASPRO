@@ -40,6 +40,22 @@ export default function DashboardPage() {
   const router = useRouter()
   const supabase = useMemo(() => createClient(), [])
 
+  const refreshCredits = useCallback(async () => {
+    if (!userId) return
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('credits')
+      .eq('id', userId)
+      .single()
+
+    if (error) {
+      console.error('Erro ao atualizar saldo após pagamento:', error)
+      return
+    }
+
+    if (data) setCredits(data.credits || 0)
+  }, [supabase, userId])
+
   useEffect(() => {
     function withTimeout<T>(promise: Promise<T>, ms = 8000): Promise<T> {
       return new Promise((resolve, reject) => {
@@ -627,7 +643,7 @@ export default function DashboardPage() {
         </div>
       </main>
 
-      {userId && <ProfessionalPromoPopup />}
+      {userId && <ProfessionalPromoPopup onPaid={refreshCredits} />}
       <InstallBanner />
     </div>
   )
