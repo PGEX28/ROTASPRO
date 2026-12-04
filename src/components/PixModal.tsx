@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { X, Copy, Check, QrCode, ShieldCheck, Loader2, CheckCircle2, AlertCircle } from 'lucide-react'
 
 interface PixModalProps {
@@ -17,6 +18,7 @@ interface PixModalProps {
 }
 
 export default function PixModal({ isOpen, onClose, onPaid, pixData }: PixModalProps) {
+  const router = useRouter()
   const [copied, setCopied] = useState(false)
   const [paymentStatus, setPaymentStatus] = useState('pending')
   const [statusCheckFailed, setStatusCheckFailed] = useState(false)
@@ -28,19 +30,8 @@ export default function PixModal({ isOpen, onClose, onPaid, pixData }: PixModalP
     let active = true
     let timeout: ReturnType<typeof setTimeout> | undefined
 
-    if (notifiedOrderRef.current === pixData.orderId) {
-      setPaymentStatus('paid')
-      return
-    }
-
-    setPaymentStatus(pixData.status === 'paid' ? 'paid' : 'pending')
+    setPaymentStatus('pending')
     setStatusCheckFailed(false)
-
-    if (pixData.status === 'paid') {
-      notifiedOrderRef.current = pixData.orderId
-      onPaid?.()
-      return
-    }
 
     const checkStatus = async () => {
       try {
@@ -60,8 +51,11 @@ export default function PixModal({ isOpen, onClose, onPaid, pixData }: PixModalP
 
         if (data.status === 'paid') {
           setPaymentStatus('paid')
-          notifiedOrderRef.current = pixData.orderId
-          onPaid?.()
+          if (notifiedOrderRef.current !== pixData.orderId) {
+            notifiedOrderRef.current = pixData.orderId
+            onPaid?.()
+            router.push(`/obrigado?orderId=${encodeURIComponent(pixData.orderId)}`)
+          }
           return
         }
 
@@ -81,7 +75,7 @@ export default function PixModal({ isOpen, onClose, onPaid, pixData }: PixModalP
       active = false
       if (timeout) clearTimeout(timeout)
     }
-  }, [isOpen, pixData?.orderId, pixData?.status, onPaid])
+  }, [isOpen, pixData?.orderId, onPaid, router])
 
   if (!isOpen || !pixData) return null
 
