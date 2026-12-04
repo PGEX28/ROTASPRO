@@ -23,10 +23,52 @@ const dmMono = DM_Mono({
   display: 'swap',
 })
 
+const siteUrl = 'https://corretor-de-rotas-pro.vercel.app'
+
 export const metadata: Metadata = {
-  title: 'RotasPro — Corretor de Rotas para Shopee',
+  metadataBase: new URL(siteUrl),
+  title: 'RotasPro | Organize planilhas e rotas da Shopee',
   description:
-    'Plataforma profissional de otimização e correção de rotas para entregadores Shopee. Processe sua planilha em segundos com créditos por uso.',
+    'Organize e prepare planilhas de entregas da Shopee para seu fluxo de trabalho com o Circuit. Corrija a estrutura dos endereços e reduza o retrabalho.',
+  applicationName: 'RotasPro',
+  keywords: [
+    'planilha Shopee',
+    'organizar rota Shopee',
+    'rotas de entrega',
+    'entregadores Shopee',
+    'corrigir endereços Shopee',
+    'planilha para Circuit',
+    'organização de entregas',
+  ],
+  alternates: {
+    canonical: '/',
+  },
+  openGraph: {
+    type: 'website',
+    locale: 'pt_BR',
+    url: siteUrl,
+    siteName: 'RotasPro',
+    title: 'RotasPro | Organize planilhas e rotas da Shopee',
+    description:
+      'Prepare sua planilha de entregas da Shopee para usar no Circuit com endereços mais organizados e menos retrabalho.',
+  },
+  twitter: {
+    card: 'summary',
+    title: 'RotasPro | Organize planilhas e rotas da Shopee',
+    description:
+      'Prepare sua planilha de entregas da Shopee para usar no Circuit com endereços mais organizados e menos retrabalho.',
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+      'max-video-preview': -1,
+    },
+  },
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
@@ -45,16 +87,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <div className="relative z-10 min-h-screen flex flex-col">
           {children}
         </div>
-        
-        {/* Script para remover Service Workers antigos que possam estar cacheando o app incorretamente */}
+
+        {/* Remove registros antigos de Service Worker para evitar cache legado. */}
         <script
           dangerouslySetInnerHTML={{
             __html: `
               if ('serviceWorker' in navigator) {
                 navigator.serviceWorker.getRegistrations().then(function(registrations) {
-                  for(let registration of registrations) {
+                  for (let registration of registrations) {
                     registration.unregister();
-                    console.log('Service Worker desregistrado para limpeza de cache.');
                   }
                 });
               }
