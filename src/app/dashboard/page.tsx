@@ -415,7 +415,7 @@ export default function DashboardPage() {
             </h1>
             <p
               className="block w-full max-w-sm text-center text-[var(--text-muted)] text-xs md:text-sm leading-relaxed"
-              style={{ textAlign: 'center', alignSelf: 'center', marginInline: 'auto' }}
+              style={{ display: 'block', width: '100%', textAlign: 'center', alignSelf: 'center', marginInline: 'auto' }}
             >
               Envie sua planilha Shopee e receba as rotas organizadas em segundos.
             </p>
