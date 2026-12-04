@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import Navbar from '@/components/ui/Navbar'
 import InstallBanner from '@/components/ui/InstallBanner'
+import ProfessionalPromoPopup from '@/components/ProfessionalPromoPopup'
 import { transformRows, type OutputRow, type ProcessedRowResult, type QualityStats } from '@/lib/processor'
 
 type Screen = 'upload' | 'processing' | 'success'
@@ -38,6 +39,22 @@ export default function DashboardPage() {
   const processingLockRef = useRef(false)
   const router = useRouter()
   const supabase = useMemo(() => createClient(), [])
+
+  const refreshCredits = useCallback(async () => {
+    if (!userId) return
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('credits')
+      .eq('id', userId)
+      .single()
+
+    if (error) {
+      console.error('Erro ao atualizar saldo após pagamento:', error)
+      return
+    }
+
+    if (data) setCredits(data.credits || 0)
+  }, [supabase, userId])
 
   useEffect(() => {
     function withTimeout<T>(promise: Promise<T>, ms = 8000): Promise<T> {
@@ -626,6 +643,7 @@ export default function DashboardPage() {
         </div>
       </main>
 
+      {userId && <ProfessionalPromoPopup onPaid={refreshCredits} />}
       <InstallBanner />
     </div>
   )
