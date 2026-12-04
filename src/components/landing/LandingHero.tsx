@@ -46,7 +46,7 @@ export function LandingHero() {
         transition={{ ...transition, delay: 0.2 }}
         className="relative z-10 text-[clamp(1rem,2vw,1.2rem)] text-text-muted max-w-[650px] mx-auto mb-10 leading-relaxed font-normal"
       >
-        Envie a planilha, deixe o RotasPro organizar a estrutura dos endereços e baixe o arquivo preparado para seu fluxo de entregas no Circuit. Menos ajustes manuais antes de sair para a rua.
+        Envie a planilha de entregas, organize a estrutura dos endereços com o RotasPro e baixe o arquivo preparado para importar no Circuit. Menos ajustes manuais antes de começar sua operação.
       </motion.p>
 
       <motion.div
