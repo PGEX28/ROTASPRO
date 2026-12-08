@@ -116,8 +116,8 @@ export default function AdminCreditsContent() {
   return (
     <>
       <Navbar />
-      <main className="min-h-screen bg-[#0F0D0C] px-4 py-6 font-dm-sans text-[#F5F0ED] sm:px-6 sm:py-9">
-        <div className="mx-auto w-full max-w-4xl">
+      <main className="flex min-h-screen w-full flex-col items-center bg-[#0F0D0C] px-4 py-6 font-dm-sans text-[#F5F0ED] sm:px-6 sm:py-9">
+        <div className="mx-auto w-full max-w-4xl self-center">
           <div className="mb-0 flex flex-col gap-5 sm:gap-6">
             <Link
               href="/dashboard"
