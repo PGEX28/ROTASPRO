@@ -30,7 +30,7 @@ export default function SignupPage() {
     setLoading(true)
     setError(null)
 
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: { 
@@ -44,6 +44,15 @@ export default function SignupPage() {
         ? 'Este e-mail já está cadastrado. Faça login.'
         : 'Erro ao criar conta. Tente novamente.')
     } else {
+      // When email confirmation is disabled, Supabase returns an active session
+      // and there will be no confirmation callback to record the signup choice.
+      if (marketingOptIn && data.session) {
+        await fetch('/api/marketing-consent', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ subscribed: true, source: 'signup' }),
+        }).catch((consentError) => console.error('[Marketing consent] Failed to submit email signup preference:', consentError))
+      }
       setSuccess(true)
       setTimeout(() => router.push('/login'), 3000)
     }
