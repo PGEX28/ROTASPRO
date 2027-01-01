@@ -104,7 +104,7 @@ export async function POST(request: Request) {
           payer: {
             email: user.email,
             first_name: user.user_metadata?.full_name?.split(' ')[0] || 'Cliente',
-            identification: { type: 'CPF', number: body.cpf.replace(/\D/g, '') },
+            identification: { type: 'CPF', number: payerDocument.replace(/\D/g, '') },
           },
           external_reference: purchase.id,
           notification_url: notificationDomain + '/api/webhook/mercadopago',
