@@ -27,6 +27,7 @@ export async function GET() {
   return Response.json({
     subscribed: data?.action === 'subscribed',
     updatedAt: data?.created_at ?? null,
+    klaviyoConfigured: Boolean(process.env.KLAVIYO_PRIVATE_API_KEY),
   })
 }
 
