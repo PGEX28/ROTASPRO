@@ -31,7 +31,6 @@ export default function LegalLayout({ title, description, updatedAt, children }:
           <nav aria-label="Documentos legais" className="flex flex-wrap gap-x-5 gap-y-2">
             <Link href="/termos-de-uso" className="transition-colors hover:text-orange">Termos de Uso</Link>
             <Link href="/politica-de-privacidade" className="transition-colors hover:text-orange">Política de Privacidade</Link>
-            <a href="mailto:pablommk@gmail.com" className="transition-colors hover:text-orange">Contato</a>
           </nav>
         </footer>
       </div>
