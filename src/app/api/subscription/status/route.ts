@@ -5,6 +5,17 @@ import { buildSubscriptionPeriods } from '@/lib/subscription'
 
 export const dynamic = 'force-dynamic'
 
+function saoPauloDayNumber(timestamp: number): number {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Sao_Paulo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date(timestamp))
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]))
+  return Date.UTC(Number(values.year), Number(values.month) - 1, Number(values.day)) / 86400000
+}
+
 export async function GET() {
   try {
     const supabase = await createClient()
@@ -40,7 +51,7 @@ export async function GET() {
     const isActive = !!currentPeriod && expiresAtMs > now
     const hasRecentPending = !!pending && now - Date.parse(pending.created_at) < 30 * 60 * 1000
     const status = isActive ? 'active' : hasRecentPending ? 'pending' : currentPeriod ? 'expired' : 'none'
-    const daysRemaining = isActive ? Math.max(0, Math.ceil((expiresAtMs - now) / 86400000)) : null
+    const daysRemaining = isActive ? Math.max(0, saoPauloDayNumber(expiresAtMs) - saoPauloDayNumber(now)) : null
 
     const paymentHistory = periods.slice().reverse().slice(0, 5).map((period) => ({
       id: period.id,
