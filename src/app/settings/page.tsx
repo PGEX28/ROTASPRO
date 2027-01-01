@@ -1,11 +1,5 @@
-'use client'
-
-import { useEffect } from 'react'
+import { redirect } from 'next/navigation'
 
 export default function SettingsPage() {
-  useEffect(() => {
-    window.location.replace('/dashboard')
-  }, [])
-
-  return <main className="min-h-screen" aria-live="polite" />
+  redirect('/dashboard')
 }
