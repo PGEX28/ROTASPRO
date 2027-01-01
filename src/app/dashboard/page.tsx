@@ -701,11 +701,11 @@ export default function DashboardPage() {
               Quer receber novidades do ROTAS PRO?
             </h2>
             <p className="mt-3 text-sm leading-6 text-[var(--text-muted)]">
-              Se autorizar, enviaremos por e-mail dicas para otimizar suas rotas, novidades, atualizações e ofertas do ROTAS PRO.
+              Estamos adotando esta autorização para melhorar nossa comunicação com você e poder avisar por e-mail sobre futuras promoções, novidades e melhorias do ROTAS PRO.
             </p>
 
-            <div className="mt-6 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface2)] p-4 text-sm leading-6 text-[var(--text)]">
-              Ao escolher aceitar, você autoriza o ROTAS PRO a enviar por e-mail dicas para otimizar suas rotas, novidades, atualizações e ofertas. Você pode cancelar a qualquer momento.
+            <div className="mt-5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface2)] p-4 text-sm leading-6 text-[var(--text)]">
+              Ao aceitar, você autoriza o ROTAS PRO a enviar e-mails com ofertas promocionais, campanhas especiais, dicas, atualizações e informações sobre novas funcionalidades e melhorias do aplicativo. Você pode cancelar o recebimento quando quiser.
             </div>
 
             <p className="mt-3 text-xs leading-5 text-[var(--text-muted)]">
