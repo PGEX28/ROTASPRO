@@ -108,6 +108,16 @@ export default function SignupPage() {
             <p className="text-[var(--text-muted)] text-sm">Comece a otimizar suas rotas hoje</p>
           </div>
 
+            <label className="flex items-start gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface2)] p-3 text-sm leading-6 text-[var(--text-muted)]">
+              <input
+                type="checkbox"
+                className="mt-1 h-4 w-4 shrink-0 accent-[var(--orange)]"
+                checked={marketingOptIn}
+                onChange={(event) => setMarketingOptIn(event.target.checked)}
+              />
+              <span>Quero receber por e-mail novidades, dicas e ofertas do ROTAS PRO. Esta autorização é opcional e posso cancelar a qualquer momento.</span>
+            </label>
+
           {/* Google OAuth Provider */}
           <div className="w-full flex justify-center mb-8">
             <GoogleOAuthProvider clientId={process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || ''}>
@@ -222,16 +232,6 @@ export default function SignupPage() {
                 </button>
               </div>
             </div>
-
-            <label className="flex items-start gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface2)] p-3 text-sm leading-6 text-[var(--text-muted)]">
-              <input
-                type="checkbox"
-                className="mt-1 h-4 w-4 shrink-0 accent-[var(--orange)]"
-                checked={marketingOptIn}
-                onChange={(event) => setMarketingOptIn(event.target.checked)}
-              />
-              <span>Quero receber por e-mail novidades, dicas e ofertas do ROTAS PRO. Esta autorização é opcional e posso cancelar a qualquer momento.</span>
-            </label>
 
             {error && (
               <div className="bg-red-500/10 border border-red-500/30 rounded-xl px-4 py-3 text-sm text-red-400">
