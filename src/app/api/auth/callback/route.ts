@@ -42,8 +42,10 @@ export async function GET(request: NextRequest) {
   // Persist an explicit signup opt-in carried through the Google OAuth redirect.
   if (request.cookies.get('rotaspro_marketing_opt_in')?.value === '1') {
     const { data: { user } } = await supabase.auth.getUser()
+    const accountCreatedAt = user?.created_at ? new Date(user.created_at).getTime() : 0
+    const isNewSignup = accountCreatedAt > 0 && Date.now() - accountCreatedAt < 10 * 60 * 1000
 
-    if (user?.email) {
+    if (user?.email && isNewSignup) {
       const { error: consentError } = await supabase
         .from('marketing_consent_events')
         .insert({
