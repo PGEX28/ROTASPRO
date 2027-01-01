@@ -9,16 +9,16 @@ import { SUBSCRIPTION_PRICE } from '@/lib/plans'
 import { Check, Zap, ShieldCheck, Infinity, CalendarClock, RefreshCw } from 'lucide-react'
 
 function formatCpf(value: string): string {
-  const digits = value.replace(/\\D/g, '').slice(0, 11)
+  const digits = value.replace(/\D/g, '').slice(0, 11)
   return digits
-    .replace(/^(\\d{3})(\\d)/, '$1.$2')
-    .replace(/^(\\d{3})\\.(\\d{3})(\\d)/, '$1.$2.$3')
-    .replace(/(\\d{3})(\\d{1,2})$/, '$1-$2')
+    .replace(/^(\d{3})(\d)/, '$1.$2')
+    .replace(/^(\d{3})\\.(\d{3})(\d)/, '$1.$2.$3')
+    .replace(/(\d{3})(\d{1,2})$/, '$1-$2')
 }
 
 function isValidCpf(value: string): boolean {
-  const cpf = value.replace(/\\D/g, '')
-  if (cpf.length !== 11 || /^(\\d)\\1{10}$/.test(cpf)) return false
+  const cpf = value.replace(/\D/g, '')
+  if (cpf.length !== 11 || /^(\d)\1{10}$/.test(cpf)) return false
   let sum = 0
   for (let index = 0; index < 9; index++) sum += Number(cpf[index]) * (10 - index)
   let digit = (sum * 10) % 11
@@ -61,7 +61,7 @@ export default function PricingPage() {
       const response = await fetch('/api/checkout/subscription', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ requestId: requestIdRef.current, cpf: cpf.replace(/\\D/g, '') }),
+        body: JSON.stringify({ requestId: requestIdRef.current, cpf: cpf.replace(/\D/g, '') }),
       })
       const data = await response.json()
       if (!response.ok) throw new Error(data.error || 'Não foi possível gerar o PIX.')
