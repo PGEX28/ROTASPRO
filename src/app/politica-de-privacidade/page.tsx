@@ -24,7 +24,7 @@ export default function PrivacyPolicyPage() {
         <ul className="list-disc space-y-2 pl-6 marker:text-orange">
           <li><strong>Cadastro e autenticação:</strong> nome, endereço de e-mail, identificadores de conta e dados necessários para login, inclusive quando o acesso é feito por meio do Google. Senhas são administradas pelo provedor de autenticação e não devem ser compartilhadas com o suporte.</li>
           <li><strong>Uso da plataforma:</strong> informações sobre processamento, histórico, preferências, saldo de créditos, compras e registros técnicos e de segurança.</li>
-          <li><strong>Pagamentos:</strong> identificadores da transação, plano, valor, situação do pagamento e créditos correspondentes. Os dados de pagamento são processados pelo Mercado Pago conforme os fluxos do provedor.</li>
+          <li><strong>Pagamentos e assinatura:</strong> identificadores dos pedidos e transações, plano contratado, valor, situação do PIX, datas de início e vencimento do período e créditos correspondentes a compras antigas. Quando exigido para processar o PIX, o CPF informado no checkout é encaminhado ao Mercado Pago; o ROTAS PRO não grava esse documento no banco de dados da aplicação. Os demais dados de pagamento são processados pelo Mercado Pago conforme os fluxos do provedor.</li>
           <li><strong>Planilhas e endereços:</strong> dados incluídos nos arquivos enviados para processamento, que podem conter nomes, endereços, CEPs, referências de entrega e outras informações de terceiros.</li>
           <li><strong>Geocodificação:</strong> endereço consultado, localização e informações derivadas, como endereço formatado, bairro, cidade, estado, CEP e coordenadas, inclusive registros técnicos de cache para evitar consultas repetidas.</li>
           <li><strong>Preferência de marketing:</strong> registro da escolha de receber ou não comunicações promocionais por e-mail, com data, origem e versão do texto de consentimento.</li>
@@ -36,7 +36,7 @@ export default function PrivacyPolicyPage() {
         <ul className="list-disc space-y-2 pl-6 marker:text-orange">
           <li>Criar e administrar sua conta, autenticar acessos e disponibilizar as funcionalidades contratadas.</li>
           <li>Processar planilhas, consultar e organizar informações de endereço e entregar os resultados solicitados.</li>
-          <li>Controlar créditos, compras, pagamentos, prevenção a fraude e atendimento ao usuário.</li>
+          <li>Controlar créditos antigos, assinaturas, períodos de acesso, compras, pagamentos, prevenção a fraude e atendimento ao usuário.</li>
           <li>Manter a segurança, diagnosticar falhas, preservar registros técnicos e cumprir obrigações legais ou regulatórias.</li>
           <li>Registrar e respeitar sua escolha sobre comunicações de marketing.</li>
           <li>Enviar ofertas, novidades e comunicações promocionais somente quando houver autorização válida, respeitando o cancelamento da inscrição.</li>

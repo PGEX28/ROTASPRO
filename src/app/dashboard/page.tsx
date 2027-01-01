@@ -17,9 +17,18 @@ import { transformRows, type OutputRow, type ProcessedRowResult, type QualitySta
 
 type Screen = 'upload' | 'processing' | 'success'
 type StepState = 'idle' | 'active' | 'done'
+type SubscriptionState = {
+  status: 'active' | 'pending' | 'expired' | 'none'
+  isActive: boolean
+  hasPreviousSubscription: boolean
+  expiresAt: string | null
+  daysRemaining: number | null
+  paymentHistory: Array<{ id: string; paidAt: string; startsAt: string; expiresAt: string; amountPaid: number }>
+}
 
 export default function DashboardPage() {
   const [credits, setCredits] = useState<number>(0)
+  const [subscription, setSubscription] = useState<SubscriptionState | null>(null)
   const [processedCount, setProcessedCount] = useState<number>(0)
   const [userId, setUserId] = useState<string | null>(null)
   const [screen, setScreen] = useState<Screen>('upload')
@@ -135,6 +144,15 @@ export default function DashboardPage() {
           setIsBasicMember(!!profile.is_basic)
         }
 
+        try {
+          const subscriptionResponse = await fetch('/api/subscription/status', { cache: 'no-store' })
+          if (subscriptionResponse.ok) {
+            setSubscription(await subscriptionResponse.json())
+          }
+        } catch (subscriptionError) {
+          console.error('[Subscription] Não foi possível carregar o status do plano:', subscriptionError)
+        }
+
         // LIBERA A TELA IMEDIATAMENTE (O histórico pode falhar sem travar o app)
         setIsLoading(false)
 
@@ -226,7 +244,7 @@ export default function DashboardPage() {
 
   async function startProcessing() {
     if (!file || !userId) return
-    if (credits < 1) { setError('Créditos insuficientes. Adquira mais créditos para continuar.'); return }
+    if (credits < 1 && !subscription?.isActive) { setError('Seu acesso está sem créditos ou assinatura ativa. Escolha o plano mensal para continuar.'); return }
     if (processingLockRef.current) return
     processingLockRef.current = true
 
@@ -294,6 +312,7 @@ export default function DashboardPage() {
         // The server authenticates the user and performs an idempotent debit.
         // Repeating this request ID cannot consume a second credit.
         let deductionConfirmed = false
+        let usedSubscription = false
         let deductionFailure: Error | null = null
         for (let attempt = 0; attempt < 2 && !deductionConfirmed; attempt++) {
           let deductionResponse: Response
@@ -311,6 +330,7 @@ export default function DashboardPage() {
 
           const deductionResult = await deductionResponse.json().catch(() => null)
           if (deductionResponse.ok && deductionResult?.success) {
+            usedSubscription = deductionResult.subscription === true
             deductionConfirmed = true
             break
           }
@@ -322,7 +342,7 @@ export default function DashboardPage() {
           throw deductionFailure || new Error('Não foi possível confirmar o desconto do crédito. Tente novamente.')
         }
 
-        setCredits((c) => Math.max(0, c - 1))
+        if (!usedSubscription) setCredits((c) => Math.max(0, c - 1))
         setProcessedCount((c) => c + 1)
 
         const date = new Date().toLocaleDateString('pt-BR').replace(/\//g, '-')
@@ -340,7 +360,7 @@ export default function DashboardPage() {
           packages_processed: totalPacotes, 
           stops_count: transformed.length,
           manual_additions_count: unsequencedCount,
-          credits_used: 1,
+          credits_used: usedSubscription ? 0 : 1,
           file_path: filePath,
           quality_summary: qualityStats
         })
@@ -459,7 +479,7 @@ export default function DashboardPage() {
 
   return (
     <div className="flex flex-col min-h-screen">
-      <Navbar credits={credits} />
+      <Navbar credits={subscription?.isActive ? -1 : credits} />
 
       <main className="flex-1 flex items-start md:items-center justify-center px-4 py-6 md:py-10 w-full">
         <div className="w-full max-w-2xl flex flex-col gap-6">
@@ -481,7 +501,7 @@ export default function DashboardPage() {
 
           <div className="grid grid-cols-3 gap-3 animate-slide-in" style={{ animationDelay: '0.05s' }}>
             {[
-              { icon: Zap,         label: 'Créditos',    value: credits,        color: 'text-[var(--orange)]', bg: 'bg-[rgba(240,58,23,0.1)]',  href: '/pricing' },
+              { icon: Zap,         label: subscription?.isActive ? 'Plano mensal' : 'Créditos',    value: subscription?.isActive ? 'Ilimitado' : credits,        color: 'text-[var(--orange)]', bg: 'bg-[rgba(240,58,23,0.1)]',  href: '/pricing' },
               { icon: TrendingUp,  label: 'Processadas', value: processedCount, color: 'text-[var(--green)]',  bg: 'bg-[rgba(34,197,94,0.1)]',  href: '/history' },
               { icon: FileSpreadsheet,  label: 'Histórico',   value: 'Ver',          color: 'text-blue-400',        bg: 'bg-[rgba(96,165,250,0.1)]', href: '/history' },
             ].map(({ icon: Icon, label, value, color, bg, href }) => (
@@ -494,6 +514,63 @@ export default function DashboardPage() {
               </Link>
             ))}
           </div>
+
+          {subscription?.isActive && (
+            <section className="rounded-2xl border border-[rgba(34,197,94,0.28)] bg-[var(--surface)] p-5 md:p-6">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--green)]">Assinatura ativa</p>
+                  <h2 className="mt-1 font-syne text-xl font-extrabold text-[var(--text)]">Processamentos ilimitados</h2>
+                  <p className="mt-1 text-sm text-[var(--text-muted)]">
+                    {subscription.daysRemaining === 0
+                      ? 'Seu plano vence hoje.'
+                      : subscription.daysRemaining !== null && subscription.daysRemaining <= 7
+                        ? 'Atenção: seu plano está perto do vencimento.'
+                        : 'Seu plano está ativo e pronto para uso.'}
+                  </p>
+                </div>
+                <Link href="/pricing" className="rounded-xl bg-[var(--orange)] px-4 py-2.5 text-sm font-bold text-white hover:opacity-90">
+                  Renovar plano
+                </Link>
+              </div>
+              <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-[var(--border-subtle)] pt-4 text-sm">
+                <span className="text-[var(--text-muted)]">Válido até <strong className="text-[var(--text)]">{subscription.expiresAt ? new Date(subscription.expiresAt).toLocaleDateString('pt-BR') : '—'}</strong></span>
+                <span className="font-semibold text-[var(--green)]">{subscription.daysRemaining === 0 ? 'Vence hoje' : (subscription.daysRemaining ?? 0) + ' dias restantes'}</span>
+              </div>
+              {subscription.paymentHistory.length > 0 && (
+                <div className="mt-4 border-t border-[var(--border-subtle)] pt-3">
+                  <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Pagamentos recentes</p>
+                  <div className="flex flex-wrap gap-x-5 gap-y-2">
+                    {subscription.paymentHistory.slice(0, 3).map((payment) => (
+                      <span key={payment.id} className="text-xs text-[var(--text-muted)]">
+                        {new Date(payment.paidAt).toLocaleDateString('pt-BR')} · R$ {payment.amountPaid.toFixed(2).replace('.', ',')}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </section>
+          )}
+
+          {subscription?.status === 'pending' && (
+            <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/5 p-5">
+              <div>
+                <p className="font-bold text-amber-400">PIX aguardando confirmação</p>
+                <p className="mt-1 text-sm text-[var(--text-muted)]">Seu plano será liberado automaticamente após a confirmação do Mercado Pago.</p>
+              </div>
+              <Link href="/pricing" className="rounded-xl border border-amber-500/40 px-4 py-2.5 text-sm font-bold text-amber-300">Gerar novo PIX</Link>
+            </section>
+          )}
+
+          {subscription?.status === 'expired' && (
+            <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-500/25 bg-red-500/5 p-5">
+              <div>
+                <p className="font-bold text-red-300">Sua assinatura expirou</p>
+                <p className="mt-1 text-sm text-[var(--text-muted)]">Renove por R$ 29,90 para voltar a ter processamentos ilimitados. Seus créditos antigos continuam disponíveis.</p>
+              </div>
+              <Link href="/pricing" className="rounded-xl bg-[var(--orange)] px-4 py-2.5 text-sm font-bold text-white">Renovar assinatura</Link>
+            </section>
+          )}
 
           <div className="rounded-2xl bg-[var(--surface)] border border-[var(--border)] overflow-hidden relative animate-slide-in" style={{ animationDelay: '0.1s' }}>
             <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[var(--orange)] to-transparent" />
@@ -536,12 +613,12 @@ export default function DashboardPage() {
                     </div>
                   )}
 
-                  {credits === 0 && (
+                  {credits === 0 && !subscription?.isActive && (
                     <Link href="/pricing" className="flex items-center gap-3 bg-[rgba(240,58,23,0.08)] border border-[rgba(240,58,23,0.3)] rounded-xl px-4 py-3.5 hover:bg-[rgba(240,58,23,0.12)] transition-all">
                       <AlertTriangle size={18} className="text-[var(--orange)] flex-shrink-0" />
                       <div>
                         <p className="text-sm font-semibold text-[var(--orange)]">Sem créditos disponíveis</p>
-                        <p className="text-xs text-[var(--text-muted)] mt-0.5">Clique aqui para adquirir créditos</p>
+                        <p className="text-xs text-[var(--text-muted)] mt-0.5">Assine por R$ 29,90 e tenha processamentos ilimitados</p>
                       </div>
                     </Link>
                   )}
@@ -554,12 +631,12 @@ export default function DashboardPage() {
 
                   <button
                     onClick={startProcessing}
-                    disabled={!file || credits === 0}
+                    disabled={!file || (credits === 0 && !subscription?.isActive)}
                     className="w-full bg-[var(--orange)] text-white rounded-xl py-4 md:py-5 font-syne font-extrabold text-base md:text-lg flex items-center justify-center gap-2.5 shadow-[0_4px_24px_rgba(240,58,23,0.4)] hover:bg-[var(--orange-light)] active:scale-[0.98] transition-all disabled:bg-[var(--surface2)] disabled:text-[var(--text-dim)] disabled:border disabled:shadow-none disabled:cursor-not-allowed"
                   >
                     <Zap size={18} fill="currentColor" />
                     <span className="tracking-wide">Processar Planilha</span>
-                    <span className="text-[10px] font-bold tracking-wider opacity-80 bg-black/20 px-2 py-0.5 rounded-full uppercase ml-1">1 crédito</span>
+                    <span className="text-[10px] font-bold tracking-wider opacity-80 bg-black/20 px-2 py-0.5 rounded-full uppercase ml-1">{subscription?.isActive ? "Ilimitado" : "1 crédito"}</span>
                   </button>
 
                   <div className="flex flex-wrap justify-center gap-x-4 gap-y-2 mt-2">

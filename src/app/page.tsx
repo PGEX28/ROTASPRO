@@ -12,7 +12,7 @@ import { LandingCTA } from '@/components/landing/LandingCTA'
 import { LandingBenefits, LandingDifferentiators } from '@/components/landing/LandingBenefits'
 import { LandingPlans } from '@/components/landing/LandingPlans'
 import { LandingSEOFAQ } from '@/components/landing/LandingSEOFAQ'
-import { PLANS } from '@/lib/plans'
+import { SUBSCRIPTION_PRICE } from '@/lib/plans'
 
 const structuredData = {
   '@context': 'https://schema.org',
@@ -23,14 +23,14 @@ const structuredData = {
   url: 'https://corretor-de-rotas-pro.vercel.app',
   description:
     'Plataforma web para organizar planilhas de entregas da Shopee e preparar os dados para o fluxo de trabalho com o Circuit.',
-  offers: PLANS.map((plan) => ({
+  offers: [{
     '@type': 'Offer',
-    name: `Plano ${plan.name}`,
-    price: plan.price.toFixed(2),
+    name: 'Assinatura mensal ROTAS PRO',
+    price: SUBSCRIPTION_PRICE.toFixed(2),
     priceCurrency: 'BRL',
-    description: `${plan.credits} créditos pré-pagos para processar planilhas.`,
+    description: 'Processamentos ilimitados durante um mês, com renovação manual via PIX.',
     url: 'https://corretor-de-rotas-pro.vercel.app/pricing',
-  })),
+  }],
   publisher: {
     '@type': 'Organization',
     name: 'RotasPro',

@@ -88,7 +88,7 @@ export function LandingDifferentiators() {
     'Organização da estrutura dos endereços',
     'Preparação do arquivo para uso no Circuit',
     'Acesso pela plataforma web',
-    'Créditos pré-pagos, sem assinatura recorrente',
+    'Processamentos ilimitados durante o mês ativo',
     'Coordenadas originais da planilha Shopee são preservadas',
   ]
 

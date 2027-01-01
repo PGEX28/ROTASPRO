@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase-server'
+import { SUBSCRIPTION_PLAN_NAME } from '@/lib/plans'
+import { buildSubscriptionPeriods } from '@/lib/subscription'
 
 export const dynamic = 'force-dynamic'
 
@@ -57,6 +59,32 @@ export async function GET(req: Request) {
       )
     }
 
+    const isSubscription = purchase.plan_name === SUBSCRIPTION_PLAN_NAME && Number(purchase.credits_added) === 0
+    let subscriptionPeriod: { startsAt: string; expiresAt: string } | null = null
+
+    if (isSubscription) {
+      const { data: paidPayments, error: paymentsError } = await supabase
+        .from('purchases')
+        .select('id, created_at, amount_paid')
+        .eq('user_id', user.id)
+        .eq('plan_name', SUBSCRIPTION_PLAN_NAME)
+        .eq('credits_added', 0)
+        .eq('status', 'paid')
+        .order('created_at', { ascending: true })
+
+      if (paymentsError) {
+        console.error('Não foi possível calcular a validade da assinatura:', paymentsError)
+        return NextResponse.json(
+          { status: 'updating', error: 'Pagamento confirmado. Atualizando seu plano.' },
+          { status: 503, headers: { 'Cache-Control': 'no-store' } }
+        )
+      }
+
+      const periods = buildSubscriptionPeriods(paidPayments || [])
+      const period = periods.find((item) => item.id === purchase.id)
+      if (period) subscriptionPeriod = { startsAt: period.startsAt, expiresAt: period.expiresAt }
+    }
+
     return NextResponse.json(
       {
         status: 'paid',
@@ -67,6 +95,8 @@ export async function GET(req: Request) {
           amountPaid: Number(purchase.amount_paid),
           createdAt: purchase.created_at,
           paymentMethod: 'PIX',
+          isSubscription,
+          subscriptionPeriod,
         },
         currentCredits: profile.credits,
       },

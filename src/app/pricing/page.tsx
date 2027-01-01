@@ -1,203 +1,205 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import Navbar from '@/components/ui/Navbar'
 import PixModal from '@/components/PixModal'
-import { PLANS } from '@/lib/plans'
-import { Check, Zap, Star, Crown, Rocket, ShieldCheck, Infinity, Smartphone, ArrowRight } from 'lucide-react'
+import { SUBSCRIPTION_PRICE } from '@/lib/plans'
+import { Check, Zap, ShieldCheck, Infinity, CalendarClock, RefreshCw } from 'lucide-react'
 
-const planIcons = [Zap, Rocket, Star, Crown]
+function formatCpf(value: string): string {
+  const digits = value.replace(/\D/g, '').slice(0, 11)
+  return digits
+    .replace(/^(\d{3})(\d)/, '$1.$2')
+    .replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3')
+    .replace(/(\d{3})(\d{1,2})$/, '$1-$2')
+}
+
+function isValidCpf(value: string): boolean {
+  const cpf = value.replace(/\D/g, '')
+  if (cpf.length !== 11 || /^(\d)\1{10}$/.test(cpf)) return false
+  let sum = 0
+  for (let index = 0; index < 9; index++) sum += Number(cpf[index]) * (10 - index)
+  let digit = (sum * 10) % 11
+  if (digit === 10) digit = 0
+  if (digit !== Number(cpf[9])) return false
+  sum = 0
+  for (let index = 0; index < 10; index++) sum += Number(cpf[index]) * (11 - index)
+  digit = (sum * 10) % 11
+  if (digit === 10) digit = 0
+  return digit === Number(cpf[10])
+}
 
 export default function PricingPage() {
-  const [loading, setLoading] = useState<string | null>(null)
+  const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [cpf, setCpf] = useState('')
   const [pixData, setPixData] = useState<any>(null)
   const [isModalOpen, setIsModalOpen] = useState(false)
+  const requestIdRef = useRef<string | null>(null)
   const router = useRouter()
   const supabase = createClient()
 
-  async function handlePurchase(plan: any) {
-    setLoading(plan.id)
+  async function handleSubscription() {
+    if (!isValidCpf(cpf)) {
+      setError('Informe um CPF válido para gerar o PIX.')
+      return
+    }
+
+    setLoading(true)
     setError(null)
 
     const { data: { user } } = await supabase.auth.getUser()
-    if (!user) { 
+    if (!user) {
+      setLoading(false)
       router.push('/login')
-      return 
+      return
     }
 
     try {
-      // Chamada para API de Checkout PIX (Mercado Pago)
-      const res = await fetch('/api/checkout/pix', {
+      if (!requestIdRef.current) requestIdRef.current = crypto.randomUUID()
+      const response = await fetch('/api/checkout/subscription', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: plan.id })
+        body: JSON.stringify({ requestId: requestIdRef.current, cpf: cpf.replace(/\D/g, '') }),
       })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || 'Não foi possível gerar o PIX.')
 
-      const data = await res.json()
-
-      if (!res.ok) {
-        throw new Error(data.error || 'Erro ao gerar PIX')
+      requestIdRef.current = null
+      if (data.alreadyPaid && data.orderId) {
+        router.push('/obrigado?orderId=' + encodeURIComponent(data.orderId))
+        return
       }
-
-      // Exibe o modal com os dados do Mercado Pago
       setPixData(data)
       setIsModalOpen(true)
-      setLoading(null)
-    } catch (err: any) {
-      setError(err.message || 'Erro ao processar pagamento.')
-      setLoading(null)
+    } catch (checkoutError) {
+      setError(checkoutError instanceof Error ? checkoutError.message : 'Erro ao preparar o pagamento.')
+    } finally {
+      setLoading(false)
     }
   }
 
   return (
-    <div className="flex flex-col min-h-screen">
+    <div className="flex min-h-screen flex-col">
       <Navbar />
-
-      <main className="flex-1 flex flex-col items-center px-4 py-8 md:py-20 gap-10 md:gap-12 w-full">
-        {/* ── Header ── */}
-        <div className="text-center animate-fade-up w-full max-w-xl">
-          <div className="inline-flex items-center gap-2 bg-[rgba(240,58,23,0.1)] border border-[rgba(240,58,23,0.28)] rounded-full px-4 py-1.5 text-[11px] font-semibold text-[var(--orange-light)] uppercase tracking-widest mb-5">
-            <Zap size={11} fill="currentColor" /> Planos e Créditos
+      <main className="flex flex-1 flex-col items-center px-4 py-10 md:py-16">
+        <div className="w-full max-w-5xl">
+          <div className="mx-auto mb-10 max-w-2xl text-center">
+            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[rgba(240,58,23,0.28)] bg-[rgba(240,58,23,0.1)] px-4 py-1.5 text-[11px] font-semibold uppercase tracking-widest text-[var(--orange-light)]">
+              <Zap size={12} fill="currentColor" /> Plano mensal ROTAS PRO
+            </div>
+            <h1 className="font-syne text-3xl font-extrabold leading-tight tracking-tight text-[var(--text)] md:text-5xl">
+              Tudo liberado por <span className="text-[var(--orange)]">um preço fixo</span>
+            </h1>
+            <p className="mt-4 text-base leading-relaxed text-[var(--text-muted)]">
+              Processe quantas planilhas precisar durante o período contratado. Sem comprar créditos e sem limite mensal de processamentos.
+            </p>
           </div>
-          <h1 className="font-syne font-extrabold text-3xl md:text-5xl text-[var(--text)] tracking-tight leading-[1.08] mb-4">
-            Escolha seu <span className="text-[var(--orange)]">plano</span>
-          </h1>
-          <p className="text-[var(--text-muted)] text-base leading-relaxed">
-            Cada crédito = 1 planilha processada. Quanto mais créditos, menor o custo por processamento.
-          </p>
-        </div>
 
-        {/* ── Plans grid ── */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6 w-full max-w-5xl animate-fade-up">
-          {PLANS.map((plan, i) => {
-            const Icon = planIcons[i]
-            const isHL = plan.highlight
-            return (
-              <div
-                key={plan.id}
-                className={`relative flex flex-col rounded-2xl overflow-hidden transition-all duration-300
-                  ${isHL
-                    ? 'bg-[var(--surface)] border-2 border-[var(--orange)] shadow-[0_0_60px_rgba(240,58,23,0.25)] scale-[1.03]'
-                    : 'bg-[var(--surface)] border border-[var(--border)] hover:border-[rgba(240,58,23,0.5)] hover:-translate-y-1 hover:shadow-[0_8px_40px_rgba(0,0,0,0.4)]'
-                  }`}
-                style={{ animationDelay: `${i * 0.07}s` }}
-              >
-                <div className={`absolute top-0 left-0 right-0 h-[2px] ${isHL ? 'bg-[var(--orange)]' : 'bg-gradient-to-r from-transparent via-[rgba(240,58,23,0.5)] to-transparent'}`} />
-
-                {plan.badge && (
-                  <div className="absolute top-4 right-4">
-                    <span className={`text-[10px] px-2.5 py-1 rounded-full font-bold tracking-wide uppercase
-                      ${isHL ? 'bg-[var(--orange)] text-white' : 'bg-[var(--surface2)] text-[var(--orange)] border border-[var(--border)]'}`}>
-                      {plan.badge}
-                    </span>
-                  </div>
-                )}
-
-                <div className="p-6 flex flex-col gap-5 flex-1">
-                  {/* Icon */}
-                  <div className={`w-12 h-12 flex-shrink-0 ml-2 rounded-xl flex items-center justify-center ${isHL ? 'bg-[var(--orange)] shadow-[0_4px_20px_rgba(240,58,23,0.5)]' : 'bg-[var(--surface2)] border border-[var(--border)]'}`}>
-                    <Icon size={22} className={isHL ? 'text-white' : 'text-[var(--orange)]'} />
-                  </div>
-
-                  {/* Name */}
-                  <div className="text-center w-full">
-                    <h3 className="font-syne font-extrabold text-xl text-[var(--text)]">{plan.name}</h3>
-                    <p className="text-[var(--text-muted)] text-xs mt-1 leading-relaxed">{plan.description}</p>
-                  </div>
-
-                  {/* Price */}
-                  <div className="py-8 border-y border-[var(--border-subtle)] w-full flex flex-col items-center justify-center gap-3">
-                    <div className="flex items-baseline gap-1 justify-center">
-                      <span className="text-[var(--text-muted)] text-sm font-medium">R$</span>
-                      <span className="font-syne font-extrabold text-4xl leading-none text-[var(--text)]">{plan.price}</span>
-                    </div>
-                    <div className="flex items-center gap-5 justify-center">
-                      <div className="flex items-center gap-1.5 bg-[rgba(240,58,23,0.12)] border border-[rgba(240,58,23,0.25)] rounded-full px-3 py-1">
-                        <Zap size={10} className="text-[var(--orange)]" fill="currentColor" />
-                        <span className="text-xs font-bold text-[var(--orange)]">{plan.credits} créditos</span>
-                      </div>
-                      <span className="text-xs text-[var(--text-dim)]">R$ {plan.pricePerCredit.toFixed(2)}/un</span>
-                    </div>
-                  </div>
-
-                  {/* Perks */}
-                  <div className="flex flex-col flex-1 w-full items-center">
-                    <ul className="flex flex-col gap-2.5 w-max max-w-full">
-                      {plan.perks.map((perk) => (
-                        <li key={perk} className="flex items-start gap-2.5 text-sm text-[var(--text-muted)] text-left">
-                          <Check size={14} className="text-[var(--green)] mt-0.5 flex-shrink-0" />
-                          <span className="leading-tight">{perk}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  {/* CTA button */}
-                  <button
-                    onClick={() => handlePurchase(plan)}
-                    disabled={loading !== null}
-                    className={`w-full rounded-xl py-[22px] font-syne font-bold text-lg flex items-center justify-center gap-2 transition-all duration-200
-                      ${isHL
-                        ? 'bg-[var(--orange)] text-white shadow-[0_4px_30px_rgba(240,58,23,0.5)] hover:bg-[var(--orange-light)] hover:shadow-[0_6px_40px_rgba(240,58,23,0.65)] hover:-translate-y-0.5'
-                        : 'bg-[var(--surface2)] text-[var(--text)] border-2 border-[rgba(240,58,23,0.4)] hover:border-[var(--orange)] hover:bg-[rgba(240,58,23,0.1)] hover:text-[var(--orange)] hover:-translate-y-0.5'
-                      } disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none`}
-                  >
-                    {loading === plan.id ? (
-                      <div className="w-6 h-6 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    ) : (
-                      `R$ ${plan.price}`
-                    )}
-                  </button>
+          <section className="relative mx-auto max-w-2xl overflow-hidden rounded-3xl border-2 border-[var(--orange)] bg-[var(--surface)] shadow-[0_0_60px_rgba(240,58,23,0.16)]">
+            <div className="absolute inset-x-0 top-0 h-1 bg-[var(--orange)]" />
+            <div className="p-7 md:p-10">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--orange)]">Assinatura mensal</p>
+                  <h2 className="mt-2 font-syne text-2xl font-extrabold text-[var(--text)] md:text-3xl">ROTAS PRO Mensal</h2>
+                  <p className="mt-2 text-sm text-[var(--text-muted)]">Para quem usa o ROTAS PRO na rotina de entregas.</p>
+                </div>
+                <div className="rounded-2xl bg-[rgba(240,58,23,0.1)] p-3 text-[var(--orange)]">
+                  <Infinity size={30} />
                 </div>
               </div>
-            )
-          })}
-        </div>
 
-        {/* Error message */}
-        {error && (
-          <div className="fixed bottom-10 left-1/2 -translate-x-1/2 z-[100] animate-in fade-in slide-in-from-bottom-5 duration-300">
-            <div className="bg-red-500 text-white px-6 py-3 rounded-full shadow-2xl flex items-center gap-3 font-semibold">
-              <ShieldCheck size={20} />
-              {error}
+              <div className="my-8 border-y border-[var(--border-subtle)] py-7">
+                <div className="flex items-end justify-center gap-2">
+                  <span className="pb-1 text-sm font-semibold text-[var(--text-muted)]">R$</span>
+                  <span className="font-syne text-6xl font-extrabold leading-none text-[var(--text)]">{SUBSCRIPTION_PRICE.toFixed(2).replace('.', ',')}</span>
+                  <span className="pb-1 text-sm text-[var(--text-muted)]">/ mês</span>
+                </div>
+                <p className="mt-3 text-center text-xs text-[var(--text-muted)]">Pagamento manual via PIX a cada renovação</p>
+              </div>
+
+              <ul className="grid gap-4 sm:grid-cols-2">
+                {[
+                  'Processamentos ilimitados durante o período ativo',
+                  'Sem limite mensal de planilhas',
+                  'Acesso ao histórico de processamentos',
+                  'Funciona no celular e no computador',
+                  'Renovação simples por PIX',
+                  'Sem cobrança automática ou cartão',
+                ].map((item) => (
+                  <li key={item} className="flex items-start gap-3 text-sm text-[var(--text-muted)]">
+                    <Check size={17} className="mt-0.5 shrink-0 text-[var(--green)]" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="mt-8">
+                <label htmlFor="subscription-cpf" className="mb-2 block text-sm font-semibold text-[var(--text)]">CPF do pagador</label>
+                <input
+                  id="subscription-cpf"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  maxLength={14}
+                  value={cpf}
+                  onChange={(event) => {
+                    setCpf(formatCpf(event.target.value))
+                    requestIdRef.current = null
+                    setError(null)
+                  }}
+                  placeholder="000.000.000-00"
+                  className="min-h-12 w-full rounded-xl border border-[var(--border)] bg-[var(--surface2)] px-4 py-3 text-base text-[var(--text)] outline-none transition focus:border-[var(--orange)]"
+                  aria-describedby="subscription-cpf-help"
+                />
+                <p id="subscription-cpf-help" className="mt-2 text-xs leading-relaxed text-[var(--text-dim)]">
+                  Necessário para gerar o PIX. O CPF é enviado ao Mercado Pago e não é salvo no ROTAS PRO.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleSubscription}
+                disabled={loading}
+                className="mt-9 flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--orange)] px-5 py-4 font-syne text-base font-extrabold text-white shadow-[0_4px_30px_rgba(240,58,23,0.3)] transition hover:-translate-y-0.5 hover:bg-[var(--orange-light)] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {loading ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <><Zap size={18} fill="currentColor" /> Gerar PIX de R$ {SUBSCRIPTION_PRICE.toFixed(2).replace('.', ',')}</>}
+              </button>
+              <p className="mt-4 text-center text-xs leading-relaxed text-[var(--text-dim)]">
+                O acesso é liberado somente após a confirmação do pagamento. Ao vencer, o plano é suspenso até uma nova renovação.
+              </p>
             </div>
-          </div>
-        )}
+          </section>
 
-        {/* Hard Separator */}
-        <div className="w-full max-w-5xl border-b border-[var(--border-subtle)]/50" />
-
-        {/* ── FAQ ── */}
-        <div className="w-full max-w-3xl animate-fade-up -mt-4 bg-[var(--background)] relative" style={{ animationDelay: '0.3s' }}>
-          <div className="text-center mb-10">
-            <h2 className="font-syne font-extrabold text-2xl md:text-3xl text-[var(--text)] mb-3">Como funcionam os créditos?</h2>
-            <p className="text-[var(--text-muted)] text-sm">Simples, transparente e sem surpresas.</p>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="mx-auto mt-8 grid max-w-3xl gap-4 sm:grid-cols-3">
             {[
-              { Icon: Zap,         title: '1 crédito = 1 planilha',  desc: 'Cada processamento completo desconta exatamente 1 crédito do seu saldo.',     color: 'text-[var(--orange)]', bg: 'bg-[rgba(240,58,23,0.1)]'   },
-              { Icon: ShieldCheck, title: 'Pagamento seguro',         desc: 'Créditos pré-pagos sem assinatura. Compre e use quando precisar.',            color: 'text-blue-400',        bg: 'bg-[rgba(96,165,250,0.1)]'  },
-              { Icon: Infinity,    title: 'Sem vencimento',           desc: 'Seus créditos não expiram. Use no seu ritmo, sem pressa.',                    color: 'text-[var(--green)]',  bg: 'bg-[rgba(34,197,94,0.1)]'   },
-              { Icon: Smartphone,  title: '100% mobile',              desc: 'Feito para entregadores Shopee. Acesse do celular em campo, sem complicação.', color: 'text-purple-400',      bg: 'bg-[rgba(167,139,250,0.1)]' },
-            ].map(({ Icon, title, desc, color, bg }) => (
-              <div key={title} className="flex items-center gap-5 p-6 rounded-2xl bg-[var(--surface)] border border-[var(--border-subtle)] hover:border-[rgba(240,58,23,0.2)] transition-all">
-                <div className={`w-14 h-14 rounded-2xl ${bg} flex items-center justify-center flex-shrink-0`}>
-                  <Icon size={26} className={color} />
-                </div>
-                <div className="text-left">
-                  <p className="text-[15px] font-bold text-[var(--text)] mb-1">{title}</p>
-                  <p className="text-xs text-[var(--text-muted)] leading-relaxed">{desc}</p>
-                </div>
+              { Icon: ShieldCheck, title: 'Pagamento seguro', text: 'Confirmação pelo Mercado Pago.' },
+              { Icon: CalendarClock, title: 'Você controla', text: 'Pague novamente apenas quando quiser renovar.' },
+              { Icon: RefreshCw, title: 'Sem renovação automática', text: 'Nenhuma cobrança recorrente ou cartão.' },
+            ].map(({ Icon, title, text }) => (
+              <div key={title} className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 text-center">
+                <Icon size={23} className="mx-auto text-[var(--orange)]" />
+                <h3 className="mt-3 text-sm font-bold text-[var(--text)]">{title}</h3>
+                <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">{text}</p>
               </div>
             ))}
           </div>
+
+          {error && (
+            <div role="alert" className="mx-auto mt-6 max-w-2xl rounded-xl border border-red-500/30 bg-red-500/10 px-5 py-3 text-sm text-red-300">
+              {error}
+            </div>
+          )}
+
+          <p className="mt-10 text-center text-xs text-[var(--text-dim)]">
+            Compras antigas de créditos continuam válidas e podem ser utilizadas normalmente.
+          </p>
         </div>
       </main>
 
-      {/* Modal PIX */}
       <PixModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}

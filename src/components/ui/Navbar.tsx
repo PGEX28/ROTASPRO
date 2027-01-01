@@ -77,7 +77,7 @@ export default function Navbar({ credits }: NavProps) {
           </Link>
           <div className="nav-divider" />
           <Link href="/pricing" className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface2)] transition-all whitespace-nowrap">
-            <CreditCard size={16} /> Créditos
+            <CreditCard size={16} /> Assinatura
           </Link>
           <div className="nav-divider" />
           <Link href="/history" className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface2)] transition-all whitespace-nowrap">
@@ -101,7 +101,7 @@ export default function Navbar({ credits }: NavProps) {
           {credits !== undefined && (
             <Link href="/pricing" className="flex items-center gap-1 bg-[rgba(240,58,23,0.12)] border border-[rgba(240,58,23,0.2)] rounded-full px-2.5 py-1 md:px-3 md:py-1.5 text-[11px] md:text-sm font-bold text-[var(--orange)] hover:bg-[rgba(240,58,23,0.2)] active:scale-95 transition-all">
               <Zap size={11} className="md:w-[13px] md:h-[13px]" fill="currentColor" />
-              {credits} <span className="hidden xs:inline ml-0.5">créditos</span>
+              {credits < 0 ? 'Ilimitado' : credits} <span className="hidden xs:inline ml-0.5">{credits < 0 ? 'acesso' : 'créditos'}</span>
             </Link>
           )}
 
@@ -134,7 +134,7 @@ export default function Navbar({ credits }: NavProps) {
           {credits !== undefined && (
             <div className="flex items-center gap-2 text-sm font-semibold text-[var(--orange)] mb-2">
               <Zap size={14} fill="currentColor" />
-              {credits} créditos disponíveis
+              {credits < 0 ? 'Acesso ilimitado ativo' : credits + ' créditos disponíveis'}
             </div>
           )}
           
@@ -151,7 +151,7 @@ export default function Navbar({ credits }: NavProps) {
             <LayoutDashboard size={15} /> Dashboard
           </Link>
           <Link href="/pricing" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface2)]">
-            <CreditCard size={15} /> Comprar Créditos
+            <CreditCard size={15} /> Plano mensal
           </Link>
           <Link href="/history" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface2)]">
             <Clock size={15} /> Histórico

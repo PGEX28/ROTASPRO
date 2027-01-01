@@ -3,9 +3,9 @@ import type { Metadata } from 'next'
 const siteUrl = 'https://corretor-de-rotas-pro.vercel.app'
 
 export const metadata: Metadata = {
-  title: 'Planos e créditos para organizar planilhas Shopee',
+  title: 'Assinatura mensal para organizar planilhas Shopee',
   description:
-    'Compare os pacotes de créditos do RotasPro. Escolha entre Piloto, Básico, Profissional e Frota para preparar suas planilhas de entregas da Shopee.',
+    'Tenha processamentos ilimitados no ROTAS PRO por R$ 29,90 ao mês, com renovação manual via PIX.',
   alternates: {
     canonical: '/pricing',
   },
@@ -14,9 +14,9 @@ export const metadata: Metadata = {
     locale: 'pt_BR',
     url: `${siteUrl}/pricing`,
     siteName: 'RotasPro',
-    title: 'Planos e créditos | RotasPro',
+    title: 'Plano mensal | RotasPro',
     description:
-      'Compare os pacotes de créditos e escolha o plano ideal para a frequência das suas entregas.',
+      'Assinatura mensal com processamentos ilimitados e pagamento manual por PIX.',
   },
   robots: {
     index: true,

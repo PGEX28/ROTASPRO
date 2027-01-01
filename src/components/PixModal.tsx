@@ -14,6 +14,7 @@ interface PixModalProps {
     status: string
     amount: number
     orderId: string
+    purchaseType?: 'subscription' | 'credits'
   } | null
 }
 
@@ -132,7 +133,7 @@ export default function PixModal({ isOpen, onClose, onPaid, pixData }: PixModalP
               </div>
               <p className="font-syne font-extrabold text-2xl text-[var(--text)]">Tudo certo!</p>
               <p className="text-sm text-[var(--text-muted)] leading-relaxed">
-                Seu pagamento foi confirmado e seus créditos já estão disponíveis na conta.
+                {pixData.purchaseType === 'subscription' ? 'Seu pagamento foi confirmado e sua assinatura mensal já está ativa.' : 'Seu pagamento foi confirmado e seus créditos já estão disponíveis na conta.'}
               </p>
             </div>
           ) : (
@@ -195,7 +196,7 @@ export default function PixModal({ isOpen, onClose, onPaid, pixData }: PixModalP
             <div className="flex items-start gap-3">
               <ShieldCheck size={18} className="text-[var(--green)] flex-shrink-0" />
               <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
-                O saldo será creditado após a confirmação do pagamento. Você pode fechar esta janela e consultar seu saldo depois.
+                {pixData.purchaseType === 'subscription' ? 'Seu plano será ativado após a confirmação do PIX. Você poderá acompanhar a validade e renovar pelo Dashboard.' : 'O saldo será creditado após a confirmação do pagamento. Você pode fechar esta janela e consultar seu saldo depois.'}
               </p>
             </div>
           )}

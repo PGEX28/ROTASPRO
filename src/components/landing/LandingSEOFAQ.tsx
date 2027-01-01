@@ -18,12 +18,12 @@ const faqs = [
     answer: 'Não. As coordenadas fornecidas pela planilha Shopee são preservadas. Quando estão ausentes ou inválidas, o RotasPro sinaliza a pendência em vez de inventar ou substituir coordenadas.',
   },
   {
-    question: 'Como funcionam os créditos?',
-    answer: 'Cada processamento completo utiliza 1 crédito. Os créditos são pré-pagos, não exigem assinatura recorrente e não expiram. Você escolhe o pacote conforme a frequência de uso.',
+    question: 'Como funciona a assinatura mensal?',
+    answer: 'Por R$ 29,90, você tem processamentos ilimitados durante um mês. A renovação é manual por PIX, sem cobrança automática. Ao final do período pago, o acesso ilimitado é suspenso até a confirmação de uma nova renovação.',
   },
   {
     question: 'Como faço o pagamento?',
-    answer: 'A compra é iniciada por PIX no checkout integrado ao Mercado Pago. Os créditos são liberados após a confirmação do pagamento.',
+    answer: 'A assinatura é paga por PIX no checkout integrado ao Mercado Pago. O acesso ilimitado é liberado após a confirmação do pagamento e a cada renovação é gerado um novo PIX.',
   },
   {
     question: 'Posso usar o RotasPro pelo celular?',

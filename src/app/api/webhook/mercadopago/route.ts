@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { MercadoPagoConfig, Payment } from 'mercadopago'
 import { supabaseAdmin } from '@/lib/supabase-admin'
+import { SUBSCRIPTION_PLAN_NAME } from '@/lib/plans'
 
 const MP_ACCESS_TOKEN = (process.env.MP_ACCESS_TOKEN || '').trim()
 
@@ -59,6 +60,38 @@ export async function POST(req: Request) {
 
       if (purchase.status === 'paid') {
         console.log(`Aviso: Pagamento ${externalReference} já estava processado.`)
+        return NextResponse.json({ received: true })
+      }
+
+      // Monthly subscriptions are stored as zero-credit purchase ledger entries.
+      // Validate the amount/currency/method against the PIX order before activating access.
+      if (purchase.plan_name === SUBSCRIPTION_PLAN_NAME && Number(purchase.credits_added) === 0) {
+        if (
+          Number(payment.transaction_amount) !== Number(purchase.amount_paid) ||
+          payment.currency_id !== 'BRL' ||
+          payment.payment_method_id !== 'pix'
+        ) {
+          console.error('[Subscription webhook] Pagamento incompatível com o pedido:', externalReference)
+          return NextResponse.json({ received: true })
+        }
+
+        if (purchase.status !== 'pending') {
+          return NextResponse.json({ received: true })
+        }
+
+        const approvedAt = payment.date_approved || new Date().toISOString()
+        const { error: subscriptionUpdateError } = await supabaseAdmin
+          .from('purchases')
+          .update({ status: 'paid', created_at: approvedAt })
+          .eq('id', externalReference)
+          .eq('status', 'pending')
+
+        if (subscriptionUpdateError) {
+          console.error('[Subscription webhook] Erro ao ativar assinatura:', subscriptionUpdateError)
+          return NextResponse.json({ error: 'Erro ao ativar assinatura' }, { status: 500 })
+        }
+
+        console.log(`[Subscription webhook] Assinatura ativada para o pedido ${externalReference}`)
         return NextResponse.json({ received: true })
       }
 

@@ -4,7 +4,7 @@ import { Search, ChevronLeft, ChevronRight, AlertCircle } from 'lucide-react'
 import Navbar from '@/components/ui/Navbar'
 import AdminNavigation from '@/components/admin/AdminNavigation'
 import { requireAdminContext, formatBRL, formatDateTime } from '@/lib/admin-dashboard'
-import { PLANS } from '@/lib/plans'
+import { PLANS, SUBSCRIPTION_PLAN_NAME } from '@/lib/plans'
 
 type SearchParams = {
   q?: string
@@ -50,7 +50,7 @@ export default async function AdminSalesPage({
   const params = await searchParams
   const q = (params.q || '').trim().replace(/[^a-zA-Z0-9@.+_-]/g, '').slice(0, 120)
   const status = ['paid', 'pending'].includes(params.status || '') ? params.status! : ''
-  const plan = PLANS.some((item) => item.name === params.plan) ? params.plan! : ''
+  const plan = [...PLANS.map((item) => item.name), SUBSCRIPTION_PLAN_NAME].includes(params.plan || '') ? params.plan! : ''
   const from = isValidDate(params.from) ? params.from! : ''
   const to = isValidDate(params.to) ? params.to! : ''
   const requestedPage = Math.max(1, Number.parseInt(params.page || '1', 10) || 1)
@@ -130,6 +130,7 @@ export default async function AdminSalesPage({
               <select name="plan" defaultValue={plan} className="rounded-lg border border-border bg-bg2 px-3 py-2.5 text-sm text-text outline-none focus:border-orange">
                 <option value="">Todos</option>
                 {PLANS.map((item) => <option key={item.id} value={item.name}>{item.name}</option>)}
+                <option value={SUBSCRIPTION_PLAN_NAME}>Assinatura mensal ROTAS PRO</option>
               </select>
             </label>
             <label className="flex flex-col gap-1.5 text-xs font-semibold text-text-muted">
@@ -188,7 +189,7 @@ export default async function AdminSalesPage({
                       </div>
                       <div>
                         <p className="text-[10px] font-bold uppercase tracking-wide text-text-muted">Créditos</p>
-                        <p className="mt-1 text-text">{purchase.credits_added}</p>
+                        <p className="mt-1 text-text">{purchase.plan_name === SUBSCRIPTION_PLAN_NAME ? "1 mês ilimitado" : purchase.credits_added}</p>
                       </div>
                       <div>
                         <p className="text-[10px] font-bold uppercase tracking-wide text-text-muted">Data</p>
@@ -207,7 +208,7 @@ export default async function AdminSalesPage({
                     <th className="px-5 py-3 font-bold">Compra</th>
                     <th className="px-5 py-3 font-bold">Cliente</th>
                     <th className="px-5 py-3 font-bold">Plano</th>
-                    <th className="px-5 py-3 font-bold">Créditos</th>
+                    <th className="px-5 py-3 font-bold">Créditos / período</th>
                     <th className="px-5 py-3 font-bold">Valor registrado</th>
                     <th className="px-5 py-3 font-bold">Data</th>
                     <th className="px-5 py-3 font-bold">Situação</th>
@@ -226,7 +227,7 @@ export default async function AdminSalesPage({
                           <p className="mt-0.5 text-xs text-text-muted">{customer?.email || 'E-mail indisponível'}</p>
                         </td>
                         <td className="px-5 py-4 text-text">{purchase.plan_name}</td>
-                        <td className="px-5 py-4 text-text">{purchase.credits_added}</td>
+                        <td className="px-5 py-4 text-text">{purchase.plan_name === SUBSCRIPTION_PLAN_NAME ? "1 mês ilimitado" : purchase.credits_added}</td>
                         <td className="px-5 py-4 font-semibold text-text">{formatBRL(Number(purchase.amount_paid || 0))}</td>
                         <td className="px-5 py-4 text-xs text-text-muted">{formatDateTime(purchase.created_at)}</td>
                         <td className="px-5 py-4">

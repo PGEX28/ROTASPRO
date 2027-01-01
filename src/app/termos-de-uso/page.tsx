@@ -52,9 +52,11 @@ export default function TermsOfUsePage() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="font-barlow-cond text-2xl font-bold uppercase tracking-wide text-white">6. Créditos, compras e pagamentos</h2>
-        <p>O acesso gratuito, quando oferecido, e os pacotes pagos podem disponibilizar quantidades específicas de créditos. Preços, quantidade de créditos e condições comerciais vigentes são apresentados na página de planos e antes da confirmação da compra.</p>
-        <p>O processamento pode consumir crédito conforme a regra informada na interface no momento da utilização. O saldo e os registros de compras são associados à conta. Pagamentos por PIX são processados pelo Mercado Pago; a confirmação depende do retorno do provedor de pagamento.</p>
+        <h2 className="font-barlow-cond text-2xl font-bold uppercase tracking-wide text-white">6. Planos, créditos e pagamentos</h2>
+        <p>O ROTAS PRO pode oferecer créditos gratuitos de experimentação. Créditos pagos adquiridos antes da adoção do plano mensal permanecem vinculados à conta e podem ser utilizados conforme as condições vigentes na data da compra.</p>
+        <p>O plano comercial mensal custa R$ 29,90 por período de um mês e libera processamentos ilimitados enquanto estiver ativo. A contratação e cada renovação são feitas manualmente por PIX. Não há cobrança automática, débito recorrente ou renovação sem uma nova iniciativa de pagamento pelo usuário.</p>
+        <p>O período da assinatura começa após a confirmação do pagamento pelo Mercado Pago. Pagamentos antecipados de renovação estendem o período vigente; períodos pagos não utilizados não são convertidos em créditos nem acumulam processamentos para depois do vencimento. Ao final do período pago, o acesso ilimitado da assinatura é suspenso até que uma nova renovação seja confirmada. Créditos antigos que ainda existirem continuam disponíveis.</p>
+        <p>O acesso à assinatura somente é liberado após a confirmação do pagamento pelo provedor. Para processar o PIX, o Mercado Pago pode exigir dados de identificação do pagador, como CPF; esses dados são enviados ao provedor para a finalidade de pagamento. Preços e condições comerciais aplicáveis são apresentados antes da confirmação da compra.</p>
         <p>Em caso de cobrança não reconhecida, pagamento aprovado sem liberação correspondente, falha técnica ou divergência de saldo, entre em contato pelo e-mail <a className="text-orange underline underline-offset-4" href="mailto:pablommk@gmail.com">pablommk@gmail.com</a>, informando os dados necessários para localizar a operação, sem enviar senhas ou dados completos de cartão.</p>
         <p>Solicitações de cancelamento, estorno e reembolso serão analisadas conforme as condições da oferta, a natureza do serviço e os direitos previstos na legislação aplicável. Nada nestes Termos elimina ou restringe direitos obrigatórios do consumidor.</p>
       </section>
