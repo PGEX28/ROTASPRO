@@ -37,7 +37,7 @@ export async function syncKlaviyoEmailConsent(
         data: {
           type: jobType,
           attributes: {
-            custom_source: 'RotasPro - preferências da conta',
+            ...(subscribed ? { custom_source: 'RotasPro - preferências da conta' } : {}),
             profiles: {
               data: [
                 {
