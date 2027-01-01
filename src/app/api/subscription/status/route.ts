@@ -49,7 +49,7 @@ export async function GET() {
     const now = Date.now()
     const expiresAtMs = currentPeriod ? Date.parse(currentPeriod.expiresAt) : 0
     const isActive = !!currentPeriod && expiresAtMs > now
-    const hasRecentPending = !!pending && now - Date.parse(pending.created_at) < 30 * 60 * 1000
+    const hasRecentPending = !!pending && now - Date.parse(pending.created_at) < 32 * 60 * 1000
     const status = isActive ? 'active' : hasRecentPending ? 'pending' : currentPeriod ? 'expired' : 'none'
     const daysRemaining = isActive ? Math.max(0, saoPauloDayNumber(expiresAtMs) - saoPauloDayNumber(now)) : null
 
