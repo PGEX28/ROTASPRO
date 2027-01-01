@@ -81,7 +81,7 @@ export default function PricingPage() {
               <div className="my-8 border-y border-[var(--border-subtle)] py-7">
                 <div className="flex items-end justify-center gap-2">
                   <span className="pb-1 text-sm font-semibold text-[var(--text-muted)]">R$</span>
-                  <span className="font-syne text-6xl font-extrabold leading-none text-[var(--text)]">29,90</span>
+                  <span className="font-syne text-6xl font-extrabold leading-none text-[var(--text)]"{SUBSCRIPTION_PRICE.toFixed(2).replace('.', ',')}</span>
                   <span className="pb-1 text-sm text-[var(--text-muted)]">/ mês</span>
                 </div>
                 <p className="mt-3 text-center text-xs text-[var(--text-muted)]">Pagamento manual via PIX a cada renovação</p>
@@ -109,7 +109,7 @@ export default function PricingPage() {
                 disabled={loading}
                 className="mt-9 flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--orange)] px-5 py-4 font-syne text-base font-extrabold text-white shadow-[0_4px_30px_rgba(240,58,23,0.3)] transition hover:-translate-y-0.5 hover:bg-[var(--orange-light)] disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {loading ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <><Zap size={18} fill="currentColor" /> Gerar PIX de R$ 29,90</>}
+                {loading ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <><Zap size={18} fill="currentColor" /> Gerar PIX de R$ {SUBSCRIPTION_PRICE.toFixed(2).replace('.', ',')}</>}
               </button>
               <p className="mt-4 text-center text-xs leading-relaxed text-[var(--text-dim)]">
                 O acesso é liberado somente após a confirmação do pagamento. Ao vencer, o plano é suspenso até uma nova renovação.
