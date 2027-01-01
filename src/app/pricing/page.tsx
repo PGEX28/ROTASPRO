@@ -69,7 +69,7 @@ export default function PricingPage() {
             <div className="p-7 md:p-10">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--orange)]">Assinatura única</p>
+                  <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--orange)]">Assinatura mensal</p>
                   <h2 className="mt-2 font-syne text-2xl font-extrabold text-[var(--text)] md:text-3xl">ROTAS PRO Mensal</h2>
                   <p className="mt-2 text-sm text-[var(--text-muted)]">Para quem usa o ROTAS PRO na rotina de entregas.</p>
                 </div>
@@ -81,7 +81,7 @@ export default function PricingPage() {
               <div className="my-8 border-y border-[var(--border-subtle)] py-7">
                 <div className="flex items-end justify-center gap-2">
                   <span className="pb-1 text-sm font-semibold text-[var(--text-muted)]">R$</span>
-                  <span className="font-syne text-6xl font-extrabold leading-none text-[var(--text)]"{SUBSCRIPTION_PRICE.toFixed(2).replace('.', ',')}</span>
+                  <span className="font-syne text-6xl font-extrabold leading-none text-[var(--text)]">{SUBSCRIPTION_PRICE.toFixed(2).replace('.', ',')}</span>
                   <span className="pb-1 text-sm text-[var(--text-muted)]">/ mês</span>
                 </div>
                 <p className="mt-3 text-center text-xs text-[var(--text-muted)]">Pagamento manual via PIX a cada renovação</p>
