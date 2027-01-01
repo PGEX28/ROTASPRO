@@ -1,18 +1,19 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import Navbar from '@/components/ui/Navbar'
 import PixModal from '@/components/PixModal'
 import { SUBSCRIPTION_PRICE } from '@/lib/plans'
-import { Check, Zap, ShieldCheck, Infinity, Smartphone, CalendarClock, RefreshCw } from 'lucide-react'
+import { Check, Zap, ShieldCheck, Infinity, CalendarClock, RefreshCw } from 'lucide-react'
 
 export default function PricingPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [pixData, setPixData] = useState<any>(null)
   const [isModalOpen, setIsModalOpen] = useState(false)
+  const requestIdRef = useRef<string | null>(null)
   const router = useRouter()
   const supabase = createClient()
 
@@ -27,13 +28,16 @@ export default function PricingPage() {
     }
 
     try {
+      if (!requestIdRef.current) requestIdRef.current = crypto.randomUUID()
       const response = await fetch('/api/checkout/subscription', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ requestId: requestIdRef.current }),
       })
       const data = await response.json()
       if (!response.ok) throw new Error(data.error || 'Não foi possível gerar o PIX.')
 
+      requestIdRef.current = null
       setPixData(data)
       setIsModalOpen(true)
     } catch (checkoutError) {
