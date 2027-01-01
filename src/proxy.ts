@@ -73,6 +73,7 @@ export default async function proxy(request: NextRequest) {
   const isProtectedRoute = path.startsWith('/dashboard') || 
                            path.startsWith('/circuitapp') || 
                            path.startsWith('/history') ||
+                           path.startsWith('/settings') ||
                            path.startsWith('/admin')
 
   // Redireciona membros logados no root/auth para o dashboard

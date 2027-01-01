@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { createClient } from '@supabase/supabase-js'
 import { NextRequest, NextResponse } from 'next/server'
+import { syncKlaviyoEmailConsent } from '@/lib/klaviyo-consent'
 
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url)
@@ -46,6 +47,35 @@ export async function GET(request: NextRequest) {
           process.env.NEXT_PUBLIC_SUPABASE_URL!,
           process.env.SUPABASE_SERVICE_ROLE_KEY!
         )
+
+        // Record only an explicit opt-in captured during email signup.
+        if (data.user.user_metadata?.marketing_consent === true && data.user.email) {
+          const { data: priorConsent, error: priorConsentError } = await admin
+            .from('marketing_consent_events')
+            .select('id')
+            .eq('user_id', data.user.id)
+            .eq('action', 'subscribed')
+            .limit(1)
+
+          if (!priorConsentError && !priorConsent?.length) {
+            const { error: consentInsertError } = await admin
+              .from('marketing_consent_events')
+              .insert({
+                user_id: data.user.id,
+                channel: 'email',
+                purpose: 'product_marketing',
+                action: 'subscribed',
+                consent_text_version: '2027-01-01',
+                source: 'signup',
+              })
+
+            if (!consentInsertError) {
+              await syncKlaviyoEmailConsent(data.user.email, 'subscribed')
+            } else {
+              console.error('[Marketing consent] Failed to record signup preference:', consentInsertError.message)
+            }
+          }
+        }
 
         // Update the audit record with the IP (created by the trigger)
         await admin
