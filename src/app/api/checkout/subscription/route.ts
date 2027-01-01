@@ -42,6 +42,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Identificador de pedido inválido. Tente novamente.' }, { status: 400 })
     }
 
+    const payerDocument = String(body?.cpf ?? '')
+    if (!isValidCpf(payerDocument)) {
+      return NextResponse.json({ error: 'Informe um CPF válido para gerar o PIX.' }, { status: 400 })
+    }
+
     const token = (process.env.MP_ACCESS_TOKEN || '').trim().replace(/['"]+/g, '')
     if (!token) {
       console.error('[Subscription checkout] MP_ACCESS_TOKEN não configurado.')
