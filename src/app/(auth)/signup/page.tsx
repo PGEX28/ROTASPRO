@@ -135,7 +135,7 @@ export default function SignupPage() {
                             await fetch('/api/marketing-consent', {
                               method: 'POST',
                               headers: { 'Content-Type': 'application/json' },
-                              body: JSON.stringify({ subscribed: true }),
+                              body: JSON.stringify({ subscribed: true, source: 'signup' }),
                             }).catch((consentError) => console.error('[Marketing consent] Failed to submit Google signup preference:', consentError))
                           }
                           window.location.href = '/dashboard'
