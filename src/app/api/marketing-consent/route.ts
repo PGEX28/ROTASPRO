@@ -50,6 +50,7 @@ export async function POST(request: Request) {
     : body?.subscribed === false
       ? 'unsubscribed'
       : null
+  const source = body?.source === 'signup' ? 'signup' : 'account_settings'
 
   if (!action) {
     return Response.json({ error: 'Preferência inválida.' }, { status: 400 })
@@ -83,7 +84,7 @@ export async function POST(request: Request) {
         purpose: 'product_marketing',
         action,
         consent_text_version: CONSENT_TEXT_VERSION,
-        source: 'account_settings',
+        source,
       })
       .select('created_at')
       .single()
