@@ -618,7 +618,7 @@ export default function DashboardPage() {
                       <AlertTriangle size={18} className="text-[var(--orange)] flex-shrink-0" />
                       <div>
                         <p className="text-sm font-semibold text-[var(--orange)]">Sem créditos disponíveis</p>
-                        <p className="text-xs text-[var(--text-muted)] mt-0.5">Clique aqui para adquirir créditos</p>
+                        <p className="text-xs text-[var(--text-muted)] mt-0.5">Assine por R$ 29,90 e tenha processamentos ilimitados</p>
                       </div>
                     </Link>
                   )}
