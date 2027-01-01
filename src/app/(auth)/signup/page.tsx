@@ -17,6 +17,7 @@ export default function SignupPage() {
   const [googleLoading, setGoogleLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
+  const [marketingOptIn, setMarketingOptIn] = useState(false)
   const router = useRouter()
   const supabase = createClient()
   const authListenerSet = useRef(false)
@@ -48,7 +49,7 @@ export default function SignupPage() {
       email,
       password,
       options: { 
-        data: { full_name: name },
+        data: { full_name: name, marketing_consent: marketingOptIn, marketing_consent_text_version: '2027-01-01' },
         emailRedirectTo: `${window.location.origin}/auth/callback`
       },
     })
@@ -130,6 +131,13 @@ export default function SignupPage() {
                           setError('Erro ao autenticar com o Google.')
                           setGoogleLoading(false)
                         } else {
+                          if (marketingOptIn) {
+                            await fetch('/api/marketing-consent', {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({ subscribed: true }),
+                            }).catch((consentError) => console.error('[Marketing consent] Failed to submit Google signup preference:', consentError))
+                          }
                           window.location.href = '/dashboard'
                         }
                       }
@@ -200,6 +208,16 @@ export default function SignupPage() {
                 </button>
               </div>
             </div>
+
+            <label className="flex items-start gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface2)] p-3 text-sm leading-6 text-[var(--text-muted)]">
+              <input
+                type="checkbox"
+                className="mt-1 h-4 w-4 shrink-0 accent-[var(--orange)]"
+                checked={marketingOptIn}
+                onChange={(event) => setMarketingOptIn(event.target.checked)}
+              />
+              <span>Quero receber por e-mail novidades, dicas e ofertas do ROTAS PRO. Esta autorização é opcional e posso cancelar a qualquer momento.</span>
+            </label>
 
             {error && (
               <div className="bg-red-500/10 border border-red-500/30 rounded-xl px-4 py-3 text-sm text-red-400">
