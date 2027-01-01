@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
+import { syncKlaviyoEmailConsent } from '@/lib/klaviyo-consent'
 
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url)
@@ -37,6 +38,37 @@ export async function GET(request: NextRequest) {
     console.error('[Auth Callback] Erro ao trocar código por sessão:', error.message)
     return NextResponse.redirect(`${origin}/login?error=auth_callback_failed`)
   }
+
+  // Persist an explicit signup opt-in carried through the Google OAuth redirect.
+  if (request.cookies.get('rotaspro_marketing_opt_in')?.value === '1') {
+    const { data: { user } } = await supabase.auth.getUser()
+
+    if (user?.email) {
+      const { error: consentError } = await supabase
+        .from('marketing_consent_events')
+        .insert({
+          user_id: user.id,
+          channel: 'email',
+          purpose: 'product_marketing',
+          action: 'subscribed',
+          consent_text_version: '2027-01-01',
+          source: 'signup',
+        })
+
+      if (!consentError) {
+        await syncKlaviyoEmailConsent(user.email, 'subscribed')
+      } else {
+        console.error('[Marketing consent] Failed to record Google OAuth signup preference:', consentError.message)
+      }
+    }
+  }
+
+  response.cookies.set('rotaspro_marketing_opt_in', '', {
+    path: '/',
+    maxAge: 0,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+  })
 
   // Sessão criada com sucesso — cookies já estão no response
   return response
