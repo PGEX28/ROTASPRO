@@ -38,6 +38,10 @@ export default function PricingPage() {
       if (!response.ok) throw new Error(data.error || 'Não foi possível gerar o PIX.')
 
       requestIdRef.current = null
+      if (data.alreadyPaid && data.orderId) {
+        router.push('/obrigado?orderId=' + encodeURIComponent(data.orderId))
+        return
+      }
       setPixData(data)
       setIsModalOpen(true)
     } catch (checkoutError) {
