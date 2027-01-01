@@ -69,7 +69,7 @@ export function LandingHero() {
         transition={{ ...transition, delay: 0.4 }}
         className="relative z-10 mt-6 text-[0.82rem] text-text-dim tracking-wide"
       >
-        1 crédito por planilha processada. Sem assinatura recorrente.
+        Processamentos ilimitados por R$ 29,90 ao mês. Renovação manual via PIX.
       </motion.p>
     </section>
   )
