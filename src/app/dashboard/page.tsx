@@ -684,6 +684,19 @@ export default function DashboardPage() {
         </div>
       </main>
 
+      <footer className="w-full border-t border-[var(--border-subtle)] bg-[var(--surface)]/70 px-4 py-5">
+        <nav aria-label="Links legais" className="mx-auto flex max-w-2xl flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-[var(--text-muted)]">
+          <Link href="/termos-de-uso" className="transition-colors hover:text-[var(--text)]">
+            Termos de Uso
+          </Link>
+          <Link href="/politica-de-privacidade" className="transition-colors hover:text-[var(--text)]">
+            Política de Privacidade
+          </Link>
+        </nav>
+        <p className="mt-3 text-center text-[10px] text-[var(--text-dim)]">
+          © {new Date().getFullYear()} ROTAS PRO. Todos os direitos reservados.
+        </p>
+      </footer>
       <InstallBanner />
       {showMarketingConsent && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 px-4 py-6 backdrop-blur-sm">

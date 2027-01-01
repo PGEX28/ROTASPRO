@@ -117,6 +117,9 @@ export default function SignupPage() {
               />
               <span>Quero receber por e-mail novidades, dicas e ofertas do ROTAS PRO. Esta autorização é opcional e posso cancelar a qualquer momento.</span>
             </label>
+            <p className="mt-3 text-center text-xs leading-5 text-[var(--text-muted)]">
+              Ao utilizar o ROTAS PRO, consulte nossos <Link href="/termos-de-uso" className="text-[var(--orange)] underline underline-offset-2">Termos de Uso</Link> e nossa <Link href="/politica-de-privacidade" className="text-[var(--orange)] underline underline-offset-2">Política de Privacidade</Link>.
+            </p>
 
           {/* Google OAuth Provider */}
           <div className="w-full flex justify-center mb-8">
