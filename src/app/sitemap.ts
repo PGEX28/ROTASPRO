@@ -18,18 +18,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.8,
     },
     {
-      url: siteUrl + '/termos-de-uso',
-      lastModified: new Date('2027-01-01T00:00:00.000Z'),
-      changeFrequency: 'yearly',
-      priority: 0.3,
-    },
-    {
-      url: siteUrl + '/politica-de-privacidade',
-      lastModified: new Date('2027-01-01T00:00:00.000Z'),
-      changeFrequency: 'yearly',
-      priority: 0.3,
-    },
-    {
       url: siteUrl + '/guias/planilha-shopee-circuit',
       lastModified,
       changeFrequency: 'monthly',
