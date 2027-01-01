@@ -118,11 +118,11 @@ export default function SettingsPage() {
                 <button
                   type="button"
                   onClick={savePreference}
-                  disabled={loading || saving || (subscribed === savedSubscribed && !subscribed)}
+                  disabled={loading || saving || subscribed === savedSubscribed}
                   className="btn-primary inline-flex items-center gap-2 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <Save size={16} />
-                  {saving ? 'Salvando…' : subscribed && subscribed === savedSubscribed ? 'Reenviar sincronização' : 'Salvar preferência'}
+                  {saving ? 'Salvando…' : 'Salvar preferência'}
                 </button>
                 {savedSubscribed && (
                   <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--green)]">
