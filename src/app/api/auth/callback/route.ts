@@ -5,6 +5,8 @@ import { syncKlaviyoEmailConsent } from '@/lib/klaviyo-consent'
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url)
   const code = searchParams.get('code')
+  const marketingNonce = searchParams.get('marketing_nonce')
+  const consentCookie = request.cookies.get('rotaspro_marketing_opt_in')?.value
   const next = searchParams.get('next') ?? '/dashboard'
 
   if (!code) {
@@ -40,7 +42,7 @@ export async function GET(request: NextRequest) {
   }
 
   // Persist an explicit signup opt-in carried through the Google OAuth redirect.
-  if (request.cookies.get('rotaspro_marketing_opt_in')?.value === '1') {
+  if (marketingNonce && consentCookie && marketingNonce === consentCookie) {
     const { data: { user } } = await supabase.auth.getUser()
     const accountCreatedAt = user?.created_at ? new Date(user.created_at).getTime() : 0
     const isNewSignup = accountCreatedAt > 0 && Date.now() - accountCreatedAt < 10 * 60 * 1000
