@@ -35,7 +35,6 @@ export default function DashboardPage() {
   const [stats, setStats] = useState({ total: 0, rooftop: 0, corrected: 0, errors: 0 })
   const [isLoading, setIsLoading] = useState(false)
   const [showMarketingConsent, setShowMarketingConsent] = useState(false)
-  const [marketingConsentChecked, setMarketingConsentChecked] = useState(false)
   const [marketingConsentSaving, setMarketingConsentSaving] = useState(false)
   const [marketingConsentError, setMarketingConsentError] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -110,7 +109,7 @@ export default function DashboardPage() {
           const consentResponse = await fetch('/api/marketing-consent', { cache: 'no-store' })
           if (!consentResponse.ok) throw new Error('Não foi possível consultar a preferência de marketing.')
           const consentPreference = await consentResponse.json()
-          if (!consentPreference.decided) setShowMarketingConsent(true)
+          if (consentPreference.decided !== true) setShowMarketingConsent(true)
         } catch (consentError) {
           // A consent lookup failure must never block access to the app.
           console.error('[Marketing consent] Could not check existing decision:', consentError)
@@ -184,7 +183,6 @@ export default function DashboardPage() {
       }
 
       setShowMarketingConsent(false)
-      setMarketingConsentChecked(false)
     } catch (saveError) {
       setMarketingConsentError(saveError instanceof Error ? saveError.message : 'Não foi possível registrar sua escolha.')
     } finally {
@@ -706,19 +704,9 @@ export default function DashboardPage() {
               Se autorizar, enviaremos por e-mail dicas para otimizar suas rotas, novidades, atualizações e ofertas do ROTAS PRO.
             </p>
 
-            <label className="mt-6 flex cursor-pointer items-start gap-4 rounded-2xl border-2 border-[var(--orange)] bg-[rgba(240,58,23,0.10)] p-4 transition-colors hover:bg-[rgba(240,58,23,0.16)]">
-              <input
-                type="checkbox"
-                checked={marketingConsentChecked}
-                disabled={marketingConsentSaving}
-                onChange={(event) => setMarketingConsentChecked(event.target.checked)}
-                className="mt-0.5 h-6 w-6 shrink-0 cursor-pointer accent-[var(--orange)]"
-              />
-              <span className="text-sm font-semibold leading-6 text-[var(--text)]">
-                <span className="block text-base font-extrabold tracking-wide text-[var(--orange)]">SIM, EU ACEITO!</span>
-                Quero receber e-mails com dicas, novidades e ofertas do ROTAS PRO. Sei que posso cancelar a qualquer momento.
-              </span>
-            </label>
+            <div className="mt-6 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface2)] p-4 text-sm leading-6 text-[var(--text)]">
+              Ao escolher aceitar, você autoriza o ROTAS PRO a enviar por e-mail dicas para otimizar suas rotas, novidades, atualizações e ofertas. Você pode cancelar a qualquer momento.
+            </div>
 
             <p className="mt-3 text-xs leading-5 text-[var(--text-muted)]">
               Esta autorização é opcional. Sua escolha não altera seus créditos, sua assinatura ou o acesso às funcionalidades do aplicativo.
@@ -734,16 +722,16 @@ export default function DashboardPage() {
               <button
                 type="button"
                 onClick={() => saveMarketingConsent(true)}
-                disabled={!marketingConsentChecked || marketingConsentSaving}
-                className="flex-1 rounded-xl bg-[var(--orange)] px-5 py-4 text-sm font-extrabold tracking-wide text-white shadow-[0_4px_20px_rgba(240,58,23,0.3)] transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
+                disabled={marketingConsentSaving}
+                className="flex-[1.4] rounded-xl border-2 border-[var(--orange)] bg-[var(--orange)] px-5 py-5 text-base font-black tracking-wide text-white shadow-[0_0_0_3px_rgba(240,58,23,0.16),0_8px_28px_rgba(240,58,23,0.42)] transition-all hover:scale-[1.02] hover:brightness-110 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {marketingConsentSaving ? 'SALVANDO…' : 'ACEITO'}
+                {marketingConsentSaving ? 'SALVANDO…' : 'SIM, EU ACEITO'}
               </button>
               <button
                 type="button"
                 onClick={() => saveMarketingConsent(false)}
                 disabled={marketingConsentSaving}
-                className="rounded-xl border border-[var(--border)] bg-[var(--surface2)] px-5 py-4 text-sm font-bold text-[var(--text-muted)] transition-colors hover:text-[var(--text)] disabled:opacity-50 sm:flex-1"
+                className="flex-1 rounded-xl border border-[var(--border)] bg-transparent px-5 py-4 text-sm font-semibold text-[var(--text-muted)] transition-colors hover:border-[var(--text-muted)] hover:text-[var(--text)] disabled:opacity-50"
               >
                 {marketingConsentSaving ? 'AGUARDE…' : 'NÃO ACEITO'}
               </button>
