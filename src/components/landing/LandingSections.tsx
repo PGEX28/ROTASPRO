@@ -371,6 +371,8 @@ export function LandingFooter() {
           <li><Link href="/pricing" className="text-text-muted hover:text-orange text-[0.9rem] transition-colors font-medium uppercase tracking-widest">Planos</Link></li>
           <li><Link href="#faq" className="text-text-muted hover:text-orange text-[0.9rem] transition-colors font-medium uppercase tracking-widest">FAQ</Link></li>
           <li><Link href="/login" className="text-text-muted hover:text-orange text-[0.9rem] transition-colors font-medium uppercase tracking-widest">Entrar</Link></li>
+          <li><Link href="/termos-de-uso" className="text-text-muted hover:text-orange text-[0.9rem] transition-colors font-medium uppercase tracking-widest">Termos de Uso</Link></li>
+          <li><Link href="/politica-de-privacidade" className="text-text-muted hover:text-orange text-[0.9rem] transition-colors font-medium uppercase tracking-widest">Privacidade</Link></li>
         </ul>
 
         <div className="flex flex-col gap-4 items-center">
