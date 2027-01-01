@@ -25,6 +25,8 @@ type PurchaseConfirmation = {
     amountPaid: number
     createdAt: string
     paymentMethod: string
+    isSubscription?: boolean
+    subscriptionPeriod?: { startsAt: string; expiresAt: string } | null
   }
   currentCredits: number
 }
@@ -89,7 +91,7 @@ export default function ThankYouClient() {
         // O webhook grava o status antes de concluir a atualização do saldo.
         // Nesse intervalo, mantemos o estado de verificação em vez de exibir um saldo antigo.
         if (response.status === 503) {
-          setPendingMessage('Pagamento confirmado. Estamos finalizando a atualização do seu saldo.')
+          setPendingMessage('Pagamento confirmado. Estamos finalizando a ativação do seu plano ou saldo.')
           setView('pending')
           timeout = setTimeout(checkPayment, 2000)
           return
@@ -164,7 +166,7 @@ export default function ThankYouClient() {
               <Clock3 size={32} />
             </div>
             <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.22em] text-[#FF6A00]">RotasPro · PIX</p>
-            <h1 className="font-barlow-cond text-3xl font-extrabold text-[var(--text)]">{pendingMessage.startsWith('Pagamento confirmado') ? 'Atualizando seu saldo' : 'Aguardando confirmação'}</h1>
+            <h1 className="font-barlow-cond text-3xl font-extrabold text-[var(--text)]">{pendingMessage.startsWith('Pagamento confirmado') ? 'Atualizando seu acesso' : 'Aguardando confirmação'}</h1>
             <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-[var(--text-muted)]">{pendingMessage}</p>
             <div className="mt-7 inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface2)] px-4 py-2 text-xs font-semibold text-[var(--text-muted)]">
               <LoaderCircle size={14} className="animate-spin text-[#FF6A00]" />
@@ -203,7 +205,7 @@ export default function ThankYouClient() {
               <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.22em] text-[var(--green)]">Pagamento confirmado</p>
               <h1 className="font-barlow-cond text-4xl font-extrabold tracking-tight text-[var(--text)] sm:text-5xl">Pagamento aprovado!</h1>
               <p className="mt-3 max-w-sm text-sm leading-relaxed text-[var(--text-muted)]">
-                Obrigado pela sua compra! Seus créditos já estão disponíveis.
+                {confirmation.purchase.isSubscription ? 'Obrigado pela confiança! Sua assinatura mensal foi ativada e já libera processamentos ilimitados.' : 'Obrigado pela sua compra! Seus créditos já estão disponíveis.'}
               </p>
             </div>
 
@@ -218,10 +220,19 @@ export default function ThankYouClient() {
                   <span className="text-xs text-[var(--text-muted)]">Plano adquirido</span>
                   <span className="max-w-[60%] break-words text-right text-sm font-bold text-[var(--text)]">{confirmation.purchase.planName}</span>
                 </div>
-                <div className="flex items-start justify-between gap-4">
-                  <span className="text-xs text-[var(--text-muted)]">Créditos recebidos</span>
-                  <span className="text-right text-sm font-bold text-[var(--green)]">+{confirmation.purchase.credits}</span>
-                </div>
+                {confirmation.purchase.isSubscription ? (
+                  <div className="flex items-start justify-between gap-4">
+                    <span className="text-xs text-[var(--text-muted)]">Validade do plano</span>
+                    <span className="text-right text-sm font-bold text-[var(--green)]">
+                      {confirmation.purchase.subscriptionPeriod?.expiresAt ? 'Até ' + formatDate(confirmation.purchase.subscriptionPeriod.expiresAt) : '1 mês'}
+                    </span>
+                  </div>
+                ) : (
+                  <div className="flex items-start justify-between gap-4">
+                    <span className="text-xs text-[var(--text-muted)]">Créditos recebidos</span>
+                    <span className="text-right text-sm font-bold text-[var(--green)]">+{confirmation.purchase.credits}</span>
+                  </div>
+                )}
                 <div className="flex items-start justify-between gap-4">
                   <span className="text-xs text-[var(--text-muted)]">Valor pago</span>
                   <span className="text-right text-sm font-bold text-[var(--text)]">{formatCurrency(confirmation.purchase.amountPaid)}</span>
@@ -260,8 +271,12 @@ export default function ThankYouClient() {
                   <Wallet size={22} />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-semibold text-[var(--text-muted)]">Seu saldo atual</p>
-                  <p className="font-barlow-cond text-3xl font-extrabold leading-none text-[var(--text)]">{confirmation.currentCredits} <span className="text-base font-semibold text-[var(--text-muted)]">créditos</span></p>
+                  <p className="text-xs font-semibold text-[var(--text-muted)]">{confirmation.purchase.isSubscription ? 'Acesso ilimitado ativo até' : 'Seu saldo atual'}</p>
+                  <p className="font-barlow-cond text-2xl font-extrabold leading-none text-[var(--text)]">
+                    {confirmation.purchase.isSubscription && confirmation.purchase.subscriptionPeriod?.expiresAt
+                      ? formatDate(confirmation.purchase.subscriptionPeriod.expiresAt)
+                      : <>{confirmation.currentCredits} <span className="text-base font-semibold text-[var(--text-muted)]">créditos</span></>}
+                  </p>
                 </div>
                 <ShieldCheck size={19} className="shrink-0 text-[var(--green)]" />
               </div>
@@ -269,7 +284,7 @@ export default function ThankYouClient() {
 
             <div className="mt-7 flex flex-col gap-3">
               <Link href="/dashboard" className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#FF6A00] px-5 py-4 text-center text-sm font-extrabold text-white shadow-[0_8px_26px_rgba(255,106,0,0.2)] transition hover:-translate-y-0.5 hover:bg-[#ff7b1a] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF6A00]">
-                Começar a usar meus créditos <ArrowRight size={17} />
+                {confirmation.purchase.isSubscription ? 'Acessar meu painel' : 'Começar a usar meus créditos'} <ArrowRight size={17} />
               </Link>
               <Link href="/history" className="inline-flex w-full items-center justify-center rounded-xl border border-[var(--border)] px-5 py-3.5 text-sm font-bold text-[var(--text-muted)] transition hover:border-[var(--text-muted)] hover:bg-[var(--surface2)] hover:text-[var(--text)]">
                 Ver meus pedidos
