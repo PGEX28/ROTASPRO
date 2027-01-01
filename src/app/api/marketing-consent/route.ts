@@ -24,9 +24,11 @@ export async function GET() {
     return Response.json({ error: 'Não foi possível carregar sua preferência.' }, { status: 500 })
   }
 
+  const decided = data?.action === 'subscribed' || data?.action === 'unsubscribed'
+
   return Response.json({
     subscribed: data?.action === 'subscribed',
-    decided: Boolean(data),
+    decided,
     updatedAt: data?.created_at ?? null,
     klaviyoConfigured: Boolean(process.env.KLAVIYO_PRIVATE_API_KEY),
   })
