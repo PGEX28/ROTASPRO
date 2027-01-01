@@ -56,6 +56,10 @@ export async function POST(request: Request) {
         .eq('credits_added', 0)
         .maybeSingle()
 
+      if (existingPurchase?.status === 'paid') {
+        return NextResponse.json({ success: true, alreadyPaid: true, purchaseType: 'subscription', orderId: existingPurchase.id })
+      }
+
       if (existingPurchase?.status === 'pending') {
         purchase = existingPurchase
       } else {
@@ -68,7 +72,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Este pedido já foi processado. Gere um novo PIX para renovar.' }, { status: 409 })
     }
 
-    const expiration = new Date(Date.now() + 30 * 60 * 1000).toISOString()
+    const expiration = new Date(Date.now() + 31 * 60 * 1000).toISOString()
     const notificationDomain = 'https://corretor-de-rotas-pro.vercel.app'
     const client = new MercadoPagoConfig({ accessToken: token })
     const payment = new Payment(client)
@@ -107,7 +111,8 @@ export async function POST(request: Request) {
         amount: SUBSCRIPTION_PRICE,
       })
     } catch (paymentError) {
-      await supabase.from('purchases').update({ status: 'failed' }).eq('id', purchase.id).eq('user_id', user.id)
+      // Keep the order pending so a retry with the same idempotency key can recover
+      // the original PIX without creating a duplicate charge.
       throw paymentError
     }
   } catch (error) {
