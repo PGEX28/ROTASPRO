@@ -300,7 +300,7 @@ export function LandingFAQ() {
     { q: "Preciso instalar algo?", a: "Não. O uso pode ser feito de forma simples pela plataforma web, sem instalação ou configuração adicional." },
     { q: "A planilha sai pronta para o Circuit?", a: "Essa é a proposta principal do RotasPro: preparar a base para esse uso com mais praticidade e menos ajustes manuais." },
     { q: "Posso usar pelo celular?", a: "Sim. A experiência é pensada para funcionar bem também no mobile, sem perda de funcionalidade." },
-    { q: "Como funcionam os créditos?", a: "O uso da plataforma pode ser feito com base em créditos por processamento. Você usa conforme a necessidade da sua operação." },
+    { q: "Como funciona o plano mensal?", a: "Por R$ 29,90, você tem processamentos ilimitados durante um mês. A renovação é manual por PIX; não há cobrança automática. Ao fim do período, o acesso da assinatura é suspenso até uma nova confirmação de pagamento." },
     { q: "É difícil usar?", a: "Não. O fluxo é simples: enviar a planilha, o sistema processa, e você baixa o arquivo pronto. Sem etapas desnecessárias." }
   ]
 
