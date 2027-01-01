@@ -14,6 +14,10 @@ export async function POST() {
       return NextResponse.json({ error: 'Faça login para contratar o plano.' }, { status: 401 })
     }
 
+    if (!user.email) {
+      return NextResponse.json({ error: 'Adicione um e-mail válido à sua conta antes de contratar o plano.' }, { status: 400 })
+    }
+
     const token = (process.env.MP_ACCESS_TOKEN || '').trim().replace(/['"]+/g, '')
     if (!token) {
       console.error('[Subscription checkout] MP_ACCESS_TOKEN não configurado.')
