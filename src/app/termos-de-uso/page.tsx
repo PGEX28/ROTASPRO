@@ -86,10 +86,6 @@ export default function TermsOfUsePage() {
         <p>Dúvidas, suporte ou solicitações relacionadas a estes Termos: <a className="text-orange underline underline-offset-4" href="mailto:pablommk@gmail.com">pablommk@gmail.com</a>.</p>
       </section>
 
-      <aside className="rounded-2xl border border-orange/30 bg-orange/5 p-5 text-sm leading-6 text-text-muted">
-        <strong className="block text-white">Informação cadastral a complementar antes da publicação definitiva</strong>
-        A identificação completa do responsável pela operação (nome empresarial ou nome civil, CPF/CNPJ quando aplicável e endereço para correspondência) ainda precisa ser confirmada pelo responsável pelo ROTAS PRO. Este documento deve passar por revisão jurídica antes de ser tratado como versão definitiva.
-      </aside>
     </LegalLayout>
   )
 }
