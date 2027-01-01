@@ -52,6 +52,7 @@ export default function PricingPage() {
 
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) {
+      setLoading(false)
       router.push('/login')
       return
     }
