@@ -67,6 +67,10 @@ export default function SignupPage() {
 
   async function handleGoogleLogin() {
     setGoogleLoading(true)
+    const secureCookie = window.location.protocol === 'https:' ? '; Secure' : ''
+    document.cookie = marketingOptIn
+      ? `rotaspro_marketing_opt_in=1; Max-Age=600; Path=/; SameSite=Lax${secureCookie}`
+      : `rotaspro_marketing_opt_in=; Max-Age=0; Path=/; SameSite=Lax${secureCookie}`
     const origin = window.location.origin
     await supabase.auth.signInWithOAuth({
       provider: 'google',
