@@ -5,7 +5,7 @@ import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import { useEffect, useState } from 'react'
-import { Zap, LayoutDashboard, CreditCard, Clock, LogOut, Menu, X, Smartphone, ShieldCheck, BarChart3, Wand2, Database } from 'lucide-react'
+import { Zap, LayoutDashboard, CreditCard, Clock, LogOut, Menu, X, Smartphone, ShieldCheck, BarChart3, Wand2, Database, Settings } from 'lucide-react'
 
 type NavProps = { credits?: number }
 
@@ -83,6 +83,10 @@ export default function Navbar({ credits }: NavProps) {
           <Link href="/history" className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface2)] transition-all whitespace-nowrap">
             <Clock size={16} /> Histórico
           </Link>
+          <div className="nav-divider" />
+          <Link href="/settings" className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface2)] transition-all whitespace-nowrap">
+            <Settings size={16} /> Preferências
+          </Link>
           
           {isAdmin && (
             <>
@@ -155,6 +159,9 @@ export default function Navbar({ credits }: NavProps) {
           </Link>
           <Link href="/history" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface2)]">
             <Clock size={15} /> Histórico
+          </Link>
+          <Link href="/settings" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface2)]">
+            <Settings size={15} /> Preferências
           </Link>
           <button onClick={handleLogout} className="flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm text-red-400 hover:bg-[var(--surface2)] text-left">
             <LogOut size={15} /> Sair
