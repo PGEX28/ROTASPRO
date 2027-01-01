@@ -121,11 +121,26 @@ export default function SignupPage() {
                           setGoogleLoading(false)
                         } else {
                           if (marketingOptIn) {
-                            await fetch('/api/marketing-consent', {
-                              method: 'POST',
-                              headers: { 'Content-Type': 'application/json' },
-                              body: JSON.stringify({ subscribed: true, source: 'signup' }),
-                            }).catch((consentError) => console.error('[Marketing consent] Failed to submit Google signup preference:', consentError))
+                            try {
+                              const consentResponse = await fetch('/api/marketing-consent', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ subscribed: true, source: 'signup' }),
+                              })
+                              if (!consentResponse.ok) {
+                                window.location.href = '/settings'
+                                return
+                              }
+                              const consentResult = await consentResponse.json()
+                              if (!consentResult.klaviyoSynced) {
+                                window.location.href = '/settings'
+                                return
+                              }
+                            } catch (consentError) {
+                              console.error('[Marketing consent] Failed to submit Google signup preference:', consentError)
+                              window.location.href = '/settings'
+                              return
+                            }
                           }
                           window.location.href = '/dashboard'
                         }
