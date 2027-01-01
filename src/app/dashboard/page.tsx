@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import Link from 'next/link'
 import {
-  Upload, FileSpreadsheet, X, Zap, AlertTriangle,
+  Upload, FileSpreadsheet, X, Zap, AlertTriangle, Mail,
   CheckCircle2, Download, RotateCcw, Clock, CreditCard, TrendingUp,
   MapPin, Navigation, LocateFixed, ShieldCheck, Search, Activity, Settings2, BrainCircuit,
   Smartphone
@@ -34,6 +34,10 @@ export default function DashboardPage() {
   const [currentAddress, setCurrentAddress] = useState<string>('')
   const [stats, setStats] = useState({ total: 0, rooftop: 0, corrected: 0, errors: 0 })
   const [isLoading, setIsLoading] = useState(false)
+  const [showMarketingConsent, setShowMarketingConsent] = useState(false)
+  const [marketingConsentChecked, setMarketingConsentChecked] = useState(false)
+  const [marketingConsentSaving, setMarketingConsentSaving] = useState(false)
+  const [marketingConsentError, setMarketingConsentError] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const processingLockRef = useRef(false)
   const router = useRouter()
@@ -101,6 +105,17 @@ export default function DashboardPage() {
 
         setUserId(user.id)
 
+        // Show the consent prompt only when this account has no recorded decision.
+        try {
+          const consentResponse = await fetch('/api/marketing-consent', { cache: 'no-store' })
+          if (!consentResponse.ok) throw new Error('Não foi possível consultar a preferência de marketing.')
+          const consentPreference = await consentResponse.json()
+          if (!consentPreference.decided) setShowMarketingConsent(true)
+        } catch (consentError) {
+          // A consent lookup failure must never block access to the app.
+          console.error('[Marketing consent] Could not check existing decision:', consentError)
+        }
+
         // 1. Carrega primeiro apenas o PERFIL (Indispensável para créditos)
         const profileResult = await withTimeout(
           Promise.resolve(supabase.from('profiles').select('credits, is_basic').eq('id', user.id).single())
@@ -147,6 +162,35 @@ export default function DashboardPage() {
 
     load()
   }, [])
+
+  async function saveMarketingConsent(accepted: boolean) {
+    setMarketingConsentSaving(true)
+    setMarketingConsentError(null)
+
+    try {
+      const response = await fetch('/api/marketing-consent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ subscribed: accepted, source: 'dashboard_prompt' }),
+      })
+      const result = await response.json().catch(() => null)
+
+      if (!response.ok) {
+        throw new Error(result?.error || 'Não foi possível registrar sua escolha. Tente novamente.')
+      }
+
+      if (!result?.klaviyoSynced) {
+        console.warn('[Marketing consent] Preference saved in ROTAS PRO; Klaviyo sync is pending:', result?.syncReason)
+      }
+
+      setShowMarketingConsent(false)
+      setMarketingConsentChecked(false)
+    } catch (saveError) {
+      setMarketingConsentError(saveError instanceof Error ? saveError.message : 'Não foi possível registrar sua escolha.')
+    } finally {
+      setMarketingConsentSaving(false)
+    }
+  }
 
   const handleFile = useCallback((f: File) => {
     if (!f.name.match(/\.(xlsx|xls|csv)$/i)) { setError('Formato inválido. Use .xlsx, .xls ou .csv'); return }
@@ -643,6 +687,70 @@ export default function DashboardPage() {
       </main>
 
       <InstallBanner />
+      {showMarketingConsent && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 px-4 py-6 backdrop-blur-sm">
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="marketing-consent-title"
+            className="w-full max-w-lg rounded-3xl border border-[rgba(240,58,23,0.35)] bg-[var(--surface)] p-6 shadow-[0_24px_100px_rgba(0,0,0,0.65)] sm:p-8"
+          >
+            <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-[rgba(240,58,23,0.35)] bg-[rgba(240,58,23,0.13)] text-[var(--orange)]">
+              <Mail size={27} />
+            </div>
+            <p className="mb-2 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--orange)]">Preferências de comunicação</p>
+            <h2 id="marketing-consent-title" className="font-syne text-2xl font-extrabold leading-tight text-[var(--text)] sm:text-3xl">
+              Quer receber novidades do ROTAS PRO?
+            </h2>
+            <p className="mt-3 text-sm leading-6 text-[var(--text-muted)]">
+              Se autorizar, enviaremos por e-mail dicas para otimizar suas rotas, novidades, atualizações e ofertas do ROTAS PRO.
+            </p>
+
+            <label className="mt-6 flex cursor-pointer items-start gap-4 rounded-2xl border-2 border-[var(--orange)] bg-[rgba(240,58,23,0.10)] p-4 transition-colors hover:bg-[rgba(240,58,23,0.16)]">
+              <input
+                type="checkbox"
+                checked={marketingConsentChecked}
+                disabled={marketingConsentSaving}
+                onChange={(event) => setMarketingConsentChecked(event.target.checked)}
+                className="mt-0.5 h-6 w-6 shrink-0 cursor-pointer accent-[var(--orange)]"
+              />
+              <span className="text-sm font-semibold leading-6 text-[var(--text)]">
+                <span className="block text-base font-extrabold tracking-wide text-[var(--orange)]">SIM, EU ACEITO!</span>
+                Quero receber e-mails com dicas, novidades e ofertas do ROTAS PRO. Sei que posso cancelar a qualquer momento.
+              </span>
+            </label>
+
+            <p className="mt-3 text-xs leading-5 text-[var(--text-muted)]">
+              Esta autorização é opcional. Sua escolha não altera seus créditos, sua assinatura ou o acesso às funcionalidades do aplicativo.
+            </p>
+
+            {marketingConsentError && (
+              <p role="alert" className="mt-4 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300">
+                {marketingConsentError}
+              </p>
+            )}
+
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+              <button
+                type="button"
+                onClick={() => saveMarketingConsent(true)}
+                disabled={!marketingConsentChecked || marketingConsentSaving}
+                className="flex-1 rounded-xl bg-[var(--orange)] px-5 py-4 text-sm font-extrabold tracking-wide text-white shadow-[0_4px_20px_rgba(240,58,23,0.3)] transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {marketingConsentSaving ? 'SALVANDO…' : 'ACEITO'}
+              </button>
+              <button
+                type="button"
+                onClick={() => saveMarketingConsent(false)}
+                disabled={marketingConsentSaving}
+                className="rounded-xl border border-[var(--border)] bg-[var(--surface2)] px-5 py-4 text-sm font-bold text-[var(--text-muted)] transition-colors hover:text-[var(--text)] disabled:opacity-50 sm:flex-1"
+              >
+                {marketingConsentSaving ? 'AGUARDE…' : 'NÃO ACEITO'}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   )
 }
