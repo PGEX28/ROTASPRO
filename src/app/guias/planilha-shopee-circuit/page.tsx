@@ -66,8 +66,8 @@ export default function ShopeeCircuitGuidePage() {
                 <p className="mt-3">Comece pelo arquivo original compatível. Se houver informação faltando ou duvidosa, confira a origem dos dados; não preencha por suposição.</p>
               </details>
               <details className="rounded-xl border border-border bg-bg2 p-5">
-                <summary className="cursor-pointer font-bold text-white">Quantos créditos são usados?</summary>
-                <p className="mt-3">Cada processamento completo utiliza 1 crédito. Consulte a <Link href="/pricing" className="text-orange hover:underline">página de planos</Link>.</p>
+                <summary className="cursor-pointer font-bold text-white">Quanto custa o ROTAS PRO?</summary>
+                <p className="mt-3">O plano mensal custa R$ 29,90 e libera processamentos ilimitados durante o período pago. A renovação é manual por PIX. Consulte a <Link href="/pricing" className="text-orange hover:underline">página do plano mensal</Link>.</p>
               </details>
             </div>
           </section>
