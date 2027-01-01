@@ -17,7 +17,6 @@ export default function PrivacyPolicyPage() {
       <section className="space-y-3">
         <h2 className="font-barlow-cond text-2xl font-bold uppercase tracking-wide text-white">1. Quem é responsável pelo tratamento</h2>
         <p>Esta política se aplica ao serviço ROTAS PRO. Para assuntos sobre privacidade, o canal de contato é <a className="text-orange underline underline-offset-4" href="mailto:pablommk@gmail.com">pablommk@gmail.com</a>.</p>
-        <p>A identificação completa da pessoa ou empresa responsável pelo serviço, incluindo nome empresarial ou civil, CPF/CNPJ quando aplicável e endereço para correspondência, deverá ser complementada antes da publicação definitiva desta política.</p>
       </section>
 
       <section className="space-y-3">
@@ -102,10 +101,6 @@ export default function PrivacyPolicyPage() {
         <p>Esta política poderá ser atualizada para refletir mudanças no serviço, nos fornecedores, nas práticas de tratamento ou na legislação. A data da última atualização será indicada no início da página. Alterações relevantes serão comunicadas por meios adequados, quando necessário.</p>
       </section>
 
-      <aside className="rounded-2xl border border-orange/30 bg-orange/5 p-5 text-sm leading-6 text-text-muted">
-        <strong className="block text-white">Informações a confirmar antes da publicação definitiva</strong>
-        A identificação completa do controlador, prazos de retenção por categoria, localização efetiva dos dados nos fornecedores e procedimento operacional de exclusão de contas e arquivos precisam ser validados pelo responsável pelo ROTAS PRO. Recomenda-se revisão por profissional jurídico com experiência em LGPD.
-      </aside>
     </LegalLayout>
   )
 }
