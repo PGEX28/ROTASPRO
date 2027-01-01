@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import Image from 'next/image'
-import { useState, useEffect, useRef } from 'react'
+import { useState } from 'react'
 import { createClient } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
 import { Eye, EyeOff, ArrowRight, CheckCircle2 } from 'lucide-react'
@@ -20,21 +20,6 @@ export default function SignupPage() {
   const [marketingOptIn, setMarketingOptIn] = useState(false)
   const router = useRouter()
   const supabase = createClient()
-  const authListenerSet = useRef(false)
-
-  // Escuta mudanças de autenticação (detecta retorno do Google OAuth)
-  useEffect(() => {
-    if (authListenerSet.current) return
-    authListenerSet.current = true
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event: any, session: any) => {
-      if (event === 'SIGNED_IN' && session) {
-        window.location.href = '/dashboard'
-      }
-    })
-
-    return () => subscription.unsubscribe()
-  }, [])
 
   async function handleSignup(e: React.FormEvent) {
     e.preventDefault()
