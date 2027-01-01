@@ -692,9 +692,6 @@ export default function DashboardPage() {
           <Link href="/politica-de-privacidade" className="transition-colors hover:text-[var(--text)]">
             Política de Privacidade
           </Link>
-          <a href="mailto:pablommk@gmail.com" className="transition-colors hover:text-[var(--text)]">
-            Contato
-          </a>
         </nav>
         <p className="mt-3 text-center text-[10px] text-[var(--text-dim)]">
           © {new Date().getFullYear()} ROTAS PRO. Todos os direitos reservados.
