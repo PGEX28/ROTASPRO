@@ -70,3 +70,9 @@ export const PLANS: Plan[] = [
     ],
   },
 ]
+
+
+// New commercial model. Legacy credit packs remain available internally so existing pending orders and webhook callbacks keep working.
+export const SUBSCRIPTION_PLAN_NAME = 'Assinatura Mensal ROTAS PRO'
+export const SUBSCRIPTION_PRICE = 29.9
+export const SUBSCRIPTION_DURATION_MONTHS = 1
