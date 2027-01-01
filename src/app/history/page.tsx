@@ -45,6 +45,7 @@ function SkeletonCard() {
 
 export default function HistoryPage() {
   const [credits, setCredits] = useState(0)
+  const [subscriptionActive, setSubscriptionActive] = useState(false)
   const [history, setHistory] = useState<ProcessingRecord[]>([])
   const [purchases, setPurchases] = useState<Purchase[]>([])
   const [tab, setTab] = useState<'processing' | 'purchases'>('processing')
@@ -87,6 +88,12 @@ export default function HistoryPage() {
           .order('created_at', { ascending: false })
 
         if (purch) setPurchases(purch)
+
+        const subscriptionResponse = await fetch('/api/subscription/status', { cache: 'no-store' }).catch(() => null)
+        if (subscriptionResponse?.ok) {
+          const subscription = await subscriptionResponse.json()
+          setSubscriptionActive(subscription.isActive === true)
+        }
       } catch (err) {
         console.error("Erro ao carregar histórico:", err)
       } finally {
@@ -100,7 +107,7 @@ export default function HistoryPage() {
   const totalSpent = purchases.filter(p => p.status === 'paid').reduce((a, p) => a + Number(p.amount_paid), 0)
 
   const stats = [
-    { icon: Zap,            label: 'Créditos',   value: credits,                               color: 'text-[var(--orange)]', bg: 'bg-[rgba(240,58,23,0.1)]',   border: 'border-[rgba(240,58,23,0.2)]'  },
+    { icon: Zap,            label: subscriptionActive ? 'Plano mensal' : 'Créditos',   value: subscriptionActive ? 'Ilimitado' : credits,                               color: 'text-[var(--orange)]', bg: 'bg-[rgba(240,58,23,0.1)]',   border: 'border-[rgba(240,58,23,0.2)]'  },
     { icon: FileSpreadsheet, label: 'Planilhas',  value: history.length,                        color: 'text-blue-400',        bg: 'bg-[rgba(96,165,250,0.08)]', border: 'border-[rgba(96,165,250,0.2)]' },
     { icon: Package,         label: 'Pacotes',    value: totalProcessed,                        color: 'text-purple-400',      bg: 'bg-[rgba(167,139,250,0.08)]',border: 'border-[rgba(167,139,250,0.2)]'},
     { icon: TrendingUp,      label: 'Investido',  value: `R$ ${totalSpent.toFixed(0)}`,         color: 'text-[var(--green)]',  bg: 'bg-[rgba(34,197,94,0.08)]',  border: 'border-[rgba(34,197,94,0.2)]' },
@@ -108,7 +115,7 @@ export default function HistoryPage() {
 
   return (
     <div className="flex flex-col min-h-screen">
-      <Navbar credits={credits} />
+      <Navbar credits={subscriptionActive ? -1 : credits} />
 
       <main className="flex-1 flex flex-col items-center px-4 py-6 md:py-10 w-full">
         <div className="w-full max-w-2xl flex flex-col gap-6">
@@ -203,7 +210,7 @@ export default function HistoryPage() {
                     )}
                     <div className="flex items-center gap-1 bg-[rgba(240,58,23,0.1)] rounded-full px-2 py-0.5">
                       <Zap size={9} className="text-[var(--orange)]" fill="currentColor" />
-                      <span className="text-[11px] font-bold text-[var(--orange)]">{record.credits_used} crédito</span>
+                      <span className="text-[11px] font-bold text-[var(--orange)]">{record.credits_used === 0 ? 'Plano mensal' : record.credits_used + ' crédito'}</span>
                     </div>
                   </div>
                 </div>
@@ -217,7 +224,7 @@ export default function HistoryPage() {
                 <CreditCard size={28} className="text-[var(--text-dim)]" />
               </div>
               <p className="font-syne font-bold text-[var(--text)] mb-1.5">Nenhuma compra ainda</p>
-              <p className="text-sm text-[var(--text-muted)] mb-5">Adquira créditos para começar a processar.</p>
+              <p className="text-sm text-[var(--text-muted)] mb-5">Conheça o plano mensal para liberar processamentos ilimitados.</p>
               <Link href="/pricing" className="inline-flex items-center gap-2 bg-[var(--orange)] text-white px-5 py-2.5 rounded-xl text-sm font-bold hover:bg-[var(--orange-light)] transition-colors">
                 Ver planos <ArrowRight size={14} />
               </Link>
@@ -234,16 +241,20 @@ export default function HistoryPage() {
                     <CreditCard size={18} className={purchase.status === 'paid' ? 'text-[var(--green)]' : 'text-[var(--text-muted)]'} />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-[var(--text)]">Plano {purchase.plan_name}</p>
+                    <p className="text-sm font-semibold text-[var(--text)]">{purchase.plan_name}</p>
                     <p className="text-xs text-[var(--text-muted)] mt-0.5">{fmt(purchase.created_at)}</p>
                   </div>
                   <div className="flex flex-col items-end gap-1.5 flex-shrink-0">
                     <div className="text-sm font-bold text-[var(--text)]">R$ {Number(purchase.amount_paid).toFixed(2)}</div>
                     <div className="flex items-center gap-2">
-                      <div className="flex items-center gap-1 bg-[rgba(240,58,23,0.1)] rounded-full px-2 py-0.5">
-                        <Zap size={9} className="text-[var(--orange)]" fill="currentColor" />
-                        <span className="text-[11px] font-bold text-[var(--orange)]">+{purchase.credits_added}</span>
-                      </div>
+                      {Number(purchase.credits_added) > 0 ? (
+                        <div className="flex items-center gap-1 bg-[rgba(240,58,23,0.1)] rounded-full px-2 py-0.5">
+                          <Zap size={9} className="text-[var(--orange)]" fill="currentColor" />
+                          <span className="text-[11px] font-bold text-[var(--orange)]">+{purchase.credits_added} créditos</span>
+                        </div>
+                      ) : (
+                        <span className="text-[10px] font-bold text-[var(--green)]">1 mês de acesso</span>
+                      )}
                       <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wide
                         ${purchase.status === 'paid' ? 'bg-[rgba(34,197,94,0.15)] text-[var(--green)]' : 'bg-[rgba(240,58,23,0.12)] text-[var(--orange)]'}`}>
                         {purchase.status === 'paid' ? 'Pago' : 'Pendente'}
