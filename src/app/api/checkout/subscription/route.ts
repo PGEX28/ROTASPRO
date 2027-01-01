@@ -7,6 +7,23 @@ export const dynamic = 'force-dynamic'
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
+function isValidCpf(value: string): boolean {
+  const cpf = value.replace(/\\D/g, '')
+  if (cpf.length !== 11 || /^(\\d)\\1{10}$/.test(cpf)) return false
+
+  let sum = 0
+  for (let index = 0; index < 9; index++) sum += Number(cpf[index]) * (10 - index)
+  let digit = (sum * 10) % 11
+  if (digit === 10) digit = 0
+  if (digit !== Number(cpf[9])) return false
+
+  sum = 0
+  for (let index = 0; index < 10; index++) sum += Number(cpf[index]) * (11 - index)
+  digit = (sum * 10) % 11
+  if (digit === 10) digit = 0
+  return digit === Number(cpf[10])
+}
+
 export async function POST(request: Request) {
   try {
     const supabase = await createClient()
@@ -20,7 +37,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Adicione um e-mail válido à sua conta antes de contratar o plano.' }, { status: 400 })
     }
 
-    const body = await request.json().catch(() => null) as { requestId?: unknown } | null
+    const body = await request.json().catch(() => null) as { requestId?: unknown; cpf?: unknown } | null
     if (typeof body?.requestId !== 'string' || !UUID_PATTERN.test(body.requestId)) {
       return NextResponse.json({ error: 'Identificador de pedido inválido. Tente novamente.' }, { status: 400 })
     }
@@ -87,6 +104,7 @@ export async function POST(request: Request) {
           payer: {
             email: user.email,
             first_name: user.user_metadata?.full_name?.split(' ')[0] || 'Cliente',
+            identification: { type: 'CPF', number: body.cpf.replace(/\\D/g, '') },
           },
           external_reference: purchase.id,
           notification_url: notificationDomain + '/api/webhook/mercadopago',
