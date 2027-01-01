@@ -8,9 +8,33 @@ import PixModal from '@/components/PixModal'
 import { SUBSCRIPTION_PRICE } from '@/lib/plans'
 import { Check, Zap, ShieldCheck, Infinity, CalendarClock, RefreshCw } from 'lucide-react'
 
+function formatCpf(value: string): string {
+  const digits = value.replace(/\\D/g, '').slice(0, 11)
+  return digits
+    .replace(/^(\\d{3})(\\d)/, '$1.$2')
+    .replace(/^(\\d{3})\\.(\\d{3})(\\d)/, '$1.$2.$3')
+    .replace(/(\\d{3})(\\d{1,2})$/, '$1-$2')
+}
+
+function isValidCpf(value: string): boolean {
+  const cpf = value.replace(/\\D/g, '')
+  if (cpf.length !== 11 || /^(\\d)\\1{10}$/.test(cpf)) return false
+  let sum = 0
+  for (let index = 0; index < 9; index++) sum += Number(cpf[index]) * (10 - index)
+  let digit = (sum * 10) % 11
+  if (digit === 10) digit = 0
+  if (digit !== Number(cpf[9])) return false
+  sum = 0
+  for (let index = 0; index < 10; index++) sum += Number(cpf[index]) * (11 - index)
+  digit = (sum * 10) % 11
+  if (digit === 10) digit = 0
+  return digit === Number(cpf[10])
+}
+
 export default function PricingPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [cpf, setCpf] = useState('')
   const [pixData, setPixData] = useState<any>(null)
   const [isModalOpen, setIsModalOpen] = useState(false)
   const requestIdRef = useRef<string | null>(null)
@@ -18,6 +42,11 @@ export default function PricingPage() {
   const supabase = createClient()
 
   async function handleSubscription() {
+    if (!isValidCpf(cpf)) {
+      setError('Informe um CPF válido para gerar o PIX.')
+      return
+    }
+
     setLoading(true)
     setError(null)
 
@@ -32,7 +61,7 @@ export default function PricingPage() {
       const response = await fetch('/api/checkout/subscription', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ requestId: requestIdRef.current }),
+        body: JSON.stringify({ requestId: requestIdRef.current, cpf: cpf.replace(/\\D/g, '') }),
       })
       const data = await response.json()
       if (!response.ok) throw new Error(data.error || 'Não foi possível gerar o PIX.')
@@ -106,6 +135,29 @@ export default function PricingPage() {
                   </li>
                 ))}
               </ul>
+
+              <div className="mt-8">
+                <label htmlFor="subscription-cpf" className="mb-2 block text-sm font-semibold text-[var(--text)]">CPF do pagador</label>
+                <input
+                  id="subscription-cpf"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  maxLength={14}
+                  value={cpf}
+                  onChange={(event) => {
+                    setCpf(formatCpf(event.target.value))
+                    requestIdRef.current = null
+                    setError(null)
+                  }}
+                  placeholder="000.000.000-00"
+                  className="min-h-12 w-full rounded-xl border border-[var(--border)] bg-[var(--surface2)] px-4 py-3 text-base text-[var(--text)] outline-none transition focus:border-[var(--orange)]"
+                  aria-describedby="subscription-cpf-help"
+                />
+                <p id="subscription-cpf-help" className="mt-2 text-xs leading-relaxed text-[var(--text-dim)]">
+                  Necessário para gerar o PIX. O CPF é enviado ao Mercado Pago e não é salvo no ROTAS PRO.
+                </p>
+              </div>
 
               <button
                 type="button"
