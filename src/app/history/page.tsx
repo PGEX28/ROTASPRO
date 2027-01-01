@@ -253,7 +253,7 @@ export default function HistoryPage() {
                           <span className="text-[11px] font-bold text-[var(--orange)]">+{purchase.credits_added} créditos</span>
                         </div>
                       ) : (
-                        <span className="text-[10px] font-bold text-[var(--green)]">1 mês de acesso</span>
+                        <span className="text-[10px] font-bold text-[var(--green)]">Período: 1 mês</span>
                       )}
                       <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wide
                         ${purchase.status === 'paid' ? 'bg-[rgba(34,197,94,0.15)] text-[var(--green)]' : 'bg-[rgba(240,58,23,0.12)] text-[var(--orange)]'}`}>
