@@ -32,8 +32,8 @@ export default function SettingsPage() {
         if (active) {
           setSubscribed(result.subscribed === true)
           setSavedSubscribed(result.subscribed === true)
-          if (result.subscribed && !result.klaviyoConfigured) {
-            setWarning('Sua autorização está registrada no ROTAS PRO, mas a sincronização com o Klaviyo aguarda a configuração da chave privada no servidor.')
+          if (!result.klaviyoConfigured) {
+            setWarning('Sua preferência está registrada no ROTAS PRO, mas a sincronização com o Klaviyo aguarda a configuração da chave privada no servidor.')
           }
         }
       } catch (error) {
