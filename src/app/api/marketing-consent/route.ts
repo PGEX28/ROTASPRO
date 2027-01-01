@@ -26,6 +26,7 @@ export async function GET() {
 
   return Response.json({
     subscribed: data?.action === 'subscribed',
+    decided: Boolean(data),
     updatedAt: data?.created_at ?? null,
     klaviyoConfigured: Boolean(process.env.KLAVIYO_PRIVATE_API_KEY),
   })
@@ -51,7 +52,11 @@ export async function POST(request: Request) {
     : body?.subscribed === false
       ? 'unsubscribed'
       : null
-  const source = body?.source === 'signup' ? 'signup' : 'account_settings'
+  const source = body?.source === 'signup'
+    ? 'signup'
+    : body?.source === 'dashboard_prompt'
+      ? 'dashboard_prompt'
+      : 'account_settings'
 
   if (!action) {
     return Response.json({ error: 'Preferência inválida.' }, { status: 400 })
