@@ -1,0 +1,85 @@
+import { NextResponse } from 'next/server'
+import { MercadoPagoConfig, Payment } from 'mercadopago'
+import { createClient } from '@/lib/supabase-server'
+import { SUBSCRIPTION_PLAN_NAME, SUBSCRIPTION_PRICE } from '@/lib/plans'
+
+export const dynamic = 'force-dynamic'
+
+export async function POST() {
+  try {
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+
+    if (!user) {
+      return NextResponse.json({ error: 'Faça login para contratar o plano.' }, { status: 401 })
+    }
+
+    const token = (process.env.MP_ACCESS_TOKEN || '').trim().replace(/['"]+/g, '')
+    if (!token) {
+      console.error('[Subscription checkout] MP_ACCESS_TOKEN não configurado.')
+      return NextResponse.json({ error: 'Pagamento indisponível no momento.' }, { status: 503 })
+    }
+
+    const { data: purchase, error: purchaseError } = await supabase
+      .from('purchases')
+      .insert({
+        user_id: user.id,
+        plan_name: SUBSCRIPTION_PLAN_NAME,
+        amount_paid: SUBSCRIPTION_PRICE,
+        credits_added: 0,
+        status: 'pending',
+      })
+      .select('id')
+      .single()
+
+    if (purchaseError || !purchase) {
+      console.error('[Subscription checkout] Não foi possível registrar o pedido:', purchaseError)
+      return NextResponse.json({ error: 'Não foi possível preparar a cobrança.' }, { status: 500 })
+    }
+
+    const expiration = new Date(Date.now() + 30 * 60 * 1000).toISOString()
+    const notificationDomain = 'https://corretor-de-rotas-pro.vercel.app'
+    const client = new MercadoPagoConfig({ accessToken: token })
+    const payment = new Payment(client)
+
+    try {
+      const mpPayment = await payment.create({
+        body: {
+          transaction_amount: SUBSCRIPTION_PRICE,
+          description: 'Assinatura mensal ROTAS PRO - 1 mês de acesso ilimitado',
+          payment_method_id: 'pix',
+          date_of_expiration: expiration,
+          payer: {
+            email: user.email || undefined,
+            first_name: user.user_metadata?.full_name?.split(' ')[0] || 'Cliente',
+          },
+          external_reference: purchase.id,
+          notification_url: notificationDomain + '/api/webhook/mercadopago',
+        },
+      })
+
+      const transactionData = mpPayment.point_of_interaction?.transaction_data || {}
+      if (!transactionData.qr_code || !transactionData.qr_code_base64) {
+        throw new Error('Mercado Pago não retornou os dados do PIX.')
+      }
+
+      return NextResponse.json({
+        success: true,
+        purchaseType: 'subscription',
+        orderId: purchase.id,
+        paymentId: mpPayment.id,
+        status: mpPayment.status,
+        qrCode: transactionData.qr_code,
+        qrCodeBase64: transactionData.qr_code_base64,
+        ticketUrl: transactionData.ticket_url || null,
+        amount: SUBSCRIPTION_PRICE,
+      })
+    } catch (paymentError) {
+      await supabase.from('purchases').update({ status: 'failed' }).eq('id', purchase.id).eq('user_id', user.id)
+      throw paymentError
+    }
+  } catch (error) {
+    console.error('[Subscription checkout] Erro ao gerar PIX:', error)
+    return NextResponse.json({ error: 'Não foi possível gerar o PIX. Tente novamente.' }, { status: 500 })
+  }
+}
