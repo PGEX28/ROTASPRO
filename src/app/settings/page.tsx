@@ -32,6 +32,9 @@ export default function SettingsPage() {
         if (active) {
           setSubscribed(result.subscribed === true)
           setSavedSubscribed(result.subscribed === true)
+          if (result.subscribed && !result.klaviyoConfigured) {
+            setWarning('Sua autorização está registrada no ROTAS PRO, mas a sincronização com o Klaviyo aguarda a configuração da chave privada no servidor.')
+          }
         }
       } catch (error) {
         if (active) setMessage(error instanceof Error ? error.message : 'Não foi possível carregar sua preferência.')
@@ -115,11 +118,11 @@ export default function SettingsPage() {
                 <button
                   type="button"
                   onClick={savePreference}
-                  disabled={loading || saving || subscribed === savedSubscribed}
+                  disabled={loading || saving || (subscribed === savedSubscribed && !subscribed)}
                   className="btn-primary inline-flex items-center gap-2 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <Save size={16} />
-                  {saving ? 'Salvando…' : 'Salvar preferência'}
+                  {saving ? 'Salvando…' : subscribed && subscribed === savedSubscribed ? 'Reenviar sincronização' : 'Salvar preferência'}
                 </button>
                 {savedSubscribed && (
                   <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--green)]">
