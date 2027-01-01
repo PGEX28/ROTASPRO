@@ -50,7 +50,7 @@ export async function POST() {
           payment_method_id: 'pix',
           date_of_expiration: expiration,
           payer: {
-            email: user.email || undefined,
+            email: user.email,
             first_name: user.user_metadata?.full_name?.split(' ')[0] || 'Cliente',
           },
           external_reference: purchase.id,
